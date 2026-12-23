@@ -64,36 +64,25 @@ public class TypedFixturesTest {
                     "unexpected greetViaBase result: " + viaBase);
             }
 
-            // Argument outside the declaration, sent through the dynamic
-            // path because the typed handle will not compile it: the
-            // error must name the function and the field.
-            String argumentError = expectFailure(() ->
-                runtime.invokeExtension(
+            // Declared functions only run through the typed handle. The
+            // undeclared escape hatch rejects greet before argument
+            // validation, even with an argument the declaration would
+            // refuse, and names the declared function and
+            // extensionInterface.
+            String escapeHatchError = expectFailure(() ->
+                runtime.invokeUndeclaredExtensionOperation(
                     "example.typed-base", "greet",
                     ExtensionArguments.builder()
                         .put("name", 42)
                         .build()));
-            System.out.println("argument error: " + argumentError);
-            if (!argumentError.contains("greet")
-                    || !argumentError.contains("name")) {
+            System.out.println("escape hatch error: " + escapeHatchError);
+            if (!escapeHatchError.contains("example.typed-base.greet")
+                    || !escapeHatchError.contains("declared function")
+                    || !escapeHatchError.contains("extensionInterface")) {
                 throw new IllegalStateException(
-                    "argument error does not name function and field: "
-                        + argumentError);
-            }
-
-            String undeclaredError = expectFailure(() ->
-                runtime.invokeExtension(
-                    "example.typed-base", "greet",
-                    ExtensionArguments.builder()
-                        .put("name", "x")
-                        .put("bogus", true)
-                        .build()));
-            System.out.println("undeclared error: " + undeclaredError);
-            if (!undeclaredError.contains("greet")
-                    || !undeclaredError.contains("bogus")) {
-                throw new IllegalStateException(
-                    "undeclared error does not name function and field: "
-                        + undeclaredError);
+                    "escape hatch error does not name the declared "
+                        + "function and extensionInterface: "
+                        + escapeHatchError);
             }
 
             // Return value violating the declaration, through the typed
@@ -106,28 +95,29 @@ public class TypedFixturesTest {
                     "return error does not name function and field: "
                         + returnError);
             }
-            // Fractional value in the bounded integer field, through the
-            // dynamic path: the error must name the function and field.
-            String fractionalError = expectFailure(() ->
-                runtime.invokeExtension(
+            // The escape hatch rejects the declared count the same way.
+            String countEscapeError = expectFailure(() ->
+                runtime.invokeUndeclaredExtensionOperation(
                     "example.typed-base", "count",
                     ExtensionArguments.builder()
                         .put("n", 1.5)
                         .build()));
-            System.out.println("fractional error: " + fractionalError);
-            if (!fractionalError.contains("count")
-                    || !fractionalError.contains("n")) {
+            System.out.println(
+                "count escape hatch error: " + countEscapeError);
+            if (!countEscapeError.contains("example.typed-base.count")
+                    || !countEscapeError.contains("declared function")
+                    || !countEscapeError.contains("extensionInterface")) {
                 throw new IllegalStateException(
-                    "fractional error does not name function and field: "
-                        + fractionalError);
+                    "count escape hatch error does not name the declared "
+                        + "function and extensionInterface: "
+                        + countEscapeError);
             }
 
+            // Out-of-bounds value in the bounded integer field, through
+            // the typed handle itself: the error must name the function
+            // and the field.
             String boundsError = expectFailure(() ->
-                runtime.invokeExtension(
-                    "example.typed-base", "count",
-                    ExtensionArguments.builder()
-                        .put("n", 11)
-                        .build()));
+                base.count(new TypedBaseExtension.CountParams(11)));
             System.out.println("bounds error: " + boundsError);
             if (!boundsError.contains("count")
                     || !boundsError.contains("n")) {

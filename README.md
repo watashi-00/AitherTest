@@ -21,6 +21,8 @@ recorded in [HISTORY.md](HISTORY.md).
 - The official metrics extension, installed by name through aither-cli,
   loaded before runtime start, and rendered as Prometheus text.
 - Typed extension functions generated from the extension declaration.
+  Declared functions only run through the typed handle; the
+  undeclared-operation escape hatch rejects them by name.
 - A minimal Spring Boot app using the published starter and service client.
 
 ## Release rule
@@ -77,7 +79,7 @@ java -cp "target/classes:$(cat cp.txt)" FakeTest
 ```
 
 Replace `FakeTest` with `StreamingTest`, `EmbeddingTest`, `AgentLoopTest`,
-`MemoryCompactionTest`, `MetricsTest`, `PostgresTest`, or `Main`. `Main`
+`MemoryCompactionTest`, `PostgresTest`, or `Main`. `Main`
 is the real Ollama tool test. `PostgresTest` only runs with
 `AITHERTEST_CANDIDATE=1` and the `AITHER_PG_*` variables set, so it never
 fires against a database by accident.
@@ -92,7 +94,6 @@ node streaming-test.mjs
 node embedding-test.mjs
 node agent-loop-test.mjs
 node memory-compaction-test.mjs
-node metrics-test.mjs
 node ollama-tool-test.mjs
 node postgres-test.mjs
 node multimodal-test.mjs

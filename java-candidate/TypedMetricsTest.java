@@ -102,23 +102,55 @@ public class TypedMetricsTest {
                 throw new IllegalStateException(
                     "render missing event series");
             }
-            // Fractional value in an integer field, sent through the
-            // dynamic path because the typed handle will not compile it:
-            // the error must name the function and the field.
-            String fractionalError = expectFailure(() ->
-                runtime.invokeExtension(
+            // Declared functions only run through the typed handle. The
+            // undeclared escape hatch rejects record before argument
+            // validation, even with an argument the declaration would
+            // refuse, and names the declared function and
+            // extensionInterface.
+            String escapeHatchError = expectFailure(() ->
+                runtime.invokeUndeclaredExtensionOperation(
                     "dev.aither.metrics", "record",
                     ExtensionArguments.builder()
                         .put("event", Map.of(
                             "type", "chat",
                             "usage", Map.of("prompt_tokens", 1.5)))
                         .build()));
-            System.out.println("fractional error: " + fractionalError);
-            if (!fractionalError.contains("record")
-                    || !fractionalError.contains("prompt_tokens")) {
+            System.out.println("escape hatch error: " + escapeHatchError);
+            if (!escapeHatchError.contains("dev.aither.metrics.record")
+                    || !escapeHatchError.contains("declared function")
+                    || !escapeHatchError.contains("extensionInterface")) {
                 throw new IllegalStateException(
-                    "fractional error does not name function and field: "
-                        + fractionalError);
+                    "escape hatch error does not name the declared "
+                        + "function and extensionInterface: "
+                        + escapeHatchError);
+            }
+
+            String capabilityError = expectFailure(() ->
+                runtime.invokeUndeclaredExtensionCapabilityOperation(
+                    "metrics", "dev.aither.metrics", "config",
+                    ExtensionArguments.empty()));
+            System.out.println(
+                "capability escape hatch error: " + capabilityError);
+            if (!capabilityError.contains("dev.aither.metrics.config")
+                    || !capabilityError.contains("declared function")
+                    || !capabilityError.contains("extensionInterface")) {
+                throw new IllegalStateException(
+                    "capability escape hatch error does not name the "
+                        + "declared function and extensionInterface: "
+                        + capabilityError);
+            }
+
+            // The generic invoke is not an extension dispatch path.
+            String genericError = expectFailure(() ->
+                runtime.invoke(
+                    "invoke_extension", "dev.aither.metrics", "config"));
+            System.out.println("generic invoke error: " + genericError);
+            if (!genericError.contains("extensionInterface")
+                    || !genericError.contains(
+                        "invokeUndeclaredExtensionOperation")) {
+                throw new IllegalStateException(
+                    "generic invoke error does not name the typed path: "
+                        + genericError);
             }
             System.out.println("PASS TypedMetricsTest");
         }

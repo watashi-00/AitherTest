@@ -345,3 +345,86 @@ out of scope for this proof, which used the fake provider in both SDKs.
 Minimal Spring app also out of scope. The aither-cli head 2a3df3f did not
 enter this proof. No runtime failure found, no merge, no release, and
 nothing published.
+
+### 2026-12-22, declared extension functions only through the typed handle
+
+Delta over the explicit integer and float proof, for PR #278 on
+fix/declared-extension-typed-only, commit ad613bf, stacked on the typed
+extension functions branch. The generic extension invoke methods are gone
+from both SDKs. Declared functions only run through the typed handle from
+extensionInterface. The new undeclared-operation escape hatches,
+invokeUndeclaredExtensionOperation and
+invokeUndeclaredExtensionCapabilityOperation, reject declared functions
+by name, and the generic invoke rejects extension dispatch methods.
+
+Candidate clone in ~/projects/Aither-typed-ext updated to ad613bf.
+Incremental native build with no new ninja work, because the delta does
+not touch C. JavaScript linux-x64 prebuild refreshed from build/native,
+hashes checked identical. Java candidate installed in the local Maven
+repository as 0.7.0-typedonly-20261222 with the SDK suite green, 110
+tests. JavaScript pointing at the candidate clone with
+npm install --omit=optional, symlinked to the clone, without the
+published platform package in the path. Metrics extension 0.2.0 already
+installed in extensions/metrics.
+
+Kept tests updated: the generic MetricsTest.java and metrics-test.mjs
+were removed because they duplicated the typed metrics tests through the
+removed generic path, and the README references went with them.
+TypedMetricsTest and TypedFixturesTest now assert that the escape hatch
+rejects a declared function before argument validation, naming the
+declared function and extensionInterface, instead of using the generic
+path to prove argument validation. The return mismatch and the
+out-of-bounds count still run through the typed handle.
+typed-metrics-test.mjs gained the same escape hatch, capability escape
+hatch, and generic invoke rejection asserts. No generic extension invoke
+call remains in this repository.
+
+Ran on the machine, Ubuntu, JDK 21, Node 26 via nvm:
+- Candidate Java: TypedMetricsTest called typed config, record, snapshot,
+  and render, with port=9464, registered=true, recorded=true, snapshot
+  with recordedEvents=2, and render with aither_events_total. Escape
+  hatch error: Extension operation dev.aither.metrics.record is a
+  declared function; call it through extensionInterface instead of the
+  undeclared operation escape hatch. The capability escape hatch
+  rejected dev.aither.metrics.config the same way, and the generic
+  invoke rejected invoke_extension naming extensionInterface and
+  invokeUndeclaredExtensionOperation. TypedFixturesTest called typed
+  greet, count with n=3, and greetViaBase, proved the escape hatch
+  rejection for example.typed-base.greet and example.typed-base.count,
+  the return mismatch naming mismatch and count through the typed
+  handle, and the out-of-bounds count naming count and n through the
+  typed handle. FakeTest green as sanity, content 18C in Springfield.
+- Candidate JavaScript: typed-metrics-test loaded metrics before start,
+  called config, record, snapshot, and render through the typed handle,
+  with the label service=aithertest, recorded_events=2 in the snapshot,
+  and render with aither_events_total. Argument, undeclared field, and
+  fractional integer errors still name function and field through the
+  typed handle. Escape hatch error: Extension operation
+  dev.aither.metrics.render is a declared function; call it through
+  extensionInterface instead of the undeclared operation escape hatch.
+  The capability escape hatch and the generic invoke were rejected the
+  same way as in Java. typed-fixtures-test called typed greet, count
+  with n=3, and greet_via_base and proved the argument, undeclared
+  field, return, fractional, and bounds errors.
+- Candidate Lua suite with the Lua 5.5.1 interpreter from the candidate
+  clone and LUA_CPATH pointing at build/native: 44 of 45 test files
+  passed. tests/runtime/lua/runtime/runtime_test.lua failed at line
+  1142, the new declared dispatch assert, which expects the greeting
+  Hello, typed without the trailing period the fixture returns when
+  excited is absent. Reproduced in isolation: invoke_declared_extension
+  returns Hello, typed. with the period, so the candidate test
+  expectation is wrong, not the dispatch. The remaining 15 files after
+  it were run separately and all passed. The system Lua 5.4 cannot load
+  the native modules built for Lua 5.5, version mismatch 505.0 against
+  504.0, which is why the clone interpreter was used.
+
+Pointers restored to the published 0.7.0 packages in both SDKs,
+candidate node_modules and package-lock removed, compiled
+java-candidate classes removed, and Java recompiled against the
+published 0.7.0. The installed metrics remains 0.2.0.
+
+Did not run: full battery with real Ollama, PostgreSQL, and multimodal,
+out of scope for this proof, which used the fake provider in both SDKs.
+Minimal Spring app also out of scope. No merge in the Aither repository,
+no release, and nothing published. The Lua suite failure above belongs
+to the candidate branch test expectation and was not fixed here.

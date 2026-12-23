@@ -168,6 +168,57 @@ try {
         + fractionalError);
   }
 
+  // Declared functions only run through the typed handle: the
+  // undeclared escape hatches reject them by name and point at
+  // extensionInterface, and the generic invoke is not an extension
+  // dispatch path.
+  let escapeHatchError = "";
+  try {
+    await runtime.invokeUndeclaredExtensionOperation(
+      "dev.aither.metrics", "render", {});
+  } catch (error) {
+    escapeHatchError = String(error?.message ?? error);
+  }
+  console.log("escape hatch error:", escapeHatchError);
+  if (!escapeHatchError.includes("dev.aither.metrics.render")
+      || !escapeHatchError.includes("declared function")
+      || !escapeHatchError.includes("extensionInterface")) {
+    throw new Error(
+      "escape hatch error does not name the declared function and "
+        + "extensionInterface: " + escapeHatchError);
+  }
+
+  let capabilityError = "";
+  try {
+    await runtime.invokeUndeclaredExtensionCapabilityOperation(
+      "metrics", "dev.aither.metrics", "config", {});
+  } catch (error) {
+    capabilityError = String(error?.message ?? error);
+  }
+  console.log("capability escape hatch error:", capabilityError);
+  if (!capabilityError.includes("dev.aither.metrics.config")
+      || !capabilityError.includes("declared function")
+      || !capabilityError.includes("extensionInterface")) {
+    throw new Error(
+      "capability escape hatch error does not name the declared "
+        + "function and extensionInterface: " + capabilityError);
+  }
+
+  let genericError = "";
+  try {
+    await runtime.invoke(
+      "invoke_extension", ["dev.aither.metrics", "config", {}]);
+  } catch (error) {
+    genericError = String(error?.message ?? error);
+  }
+  console.log("generic invoke error:", genericError);
+  if (!genericError.includes("extensionInterface")
+      || !genericError.includes("invokeUndeclaredExtensionOperation")) {
+    throw new Error(
+      "generic invoke error does not name the typed path: "
+        + genericError);
+  }
+
   console.log("PASS typed-metrics-test");
 } finally {
   await runtime.close();
