@@ -67,6 +67,12 @@ try {
     "prompt_tokens?: number;",
     "port: number;",
     "recorded_events: number;",
+    "export interface Event {",
+    "export interface Cost {",
+    "export interface Usage {",
+    "event: Event;",
+    "cost?: Cost;",
+    "usage?: Usage;",
   ]) {
     if (!types.includes(expected)) {
       throw new Error("generated .d.ts missing: " + expected);

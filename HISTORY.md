@@ -489,3 +489,62 @@ Did not run: full battery with real Ollama, PostgreSQL, and
 multimodal, out of scope for this rename, which used the fake
 provider in both SDKs. Minimal Spring app also out of scope. No
 merge in any other repository, no release, and nothing published.
+
+### 2026-12-22, short generated type names in the metrics interface
+
+Delta over the MetricsTest rename round, for the short generated type
+names fix on fix/declared-extension-typed-only, commit b7f0ede. Nested
+generated types now carry only the field name instead of stacking the
+whole path: the metrics record call takes RecordParams with an Event,
+and Event carries a Cost and a Usage, in both the generated Java
+interface and the generated .d.ts. Params and result types keep the
+function name plus the suffix.
+
+Candidate clone in ~/projects/Aither-typed-ext updated by fast-forward
+from 30ccf3b to b7f0ede. Java rebuilt because ExtensionCodegen and
+ExtensionDeclaration changed, installed in the local Maven repository
+as 0.7.0-shortnames-20261222 with the SDK suite green, 112 tests.
+JavaScript pointing at the candidate clone with
+npm install --omit=optional, symlinked to the clone, local linux-x64
+prebuild with the same hash as build/native, and no published
+platform package in the path. Metrics extension 0.2.0 already
+installed in extensions/metrics.
+
+GenerateTypedExtensions regenerated the three Java interfaces; only
+the metrics interface changed, the typed fixture interfaces came out
+identical, since their generated names were already short.
+MetricsTest.java now builds Event, Cost, and Usage, and
+metrics-test.mjs checks the short names in the generated .d.ts. No
+stacked generated name remains in this repository. TypedFixturesTest
+and typed-fixtures-test.mjs were checked for old generated names and
+needed no change.
+
+Ran on the machine, Ubuntu, JDK 21, Node 26 via nvm:
+- Candidate Java: MetricsTest called typed config with port=9464 and
+  registered=true, record with recorded=true, snapshot with
+  recordedEvents=2, and render with aither_events_total. The escape
+  hatch rejected dev.aither.metrics.record, the capability escape
+  hatch rejected dev.aither.metrics.config, and the generic invoke
+  rejected invoke_extension. PASS MetricsTest. TypedFixturesTest
+  also green, greet, count, and greetViaBase through the typed
+  handle. PASS TypedFixturesTest.
+- Candidate JavaScript: metrics-test.mjs generated
+  javascript/generated/metrics.d.ts with Event, Cost, and Usage,
+  then called config, record, snapshot, and render through the typed
+  handle with the label service=aithertest, recorded_events=2 in the
+  snapshot, and render with aither_events_total. Argument, undeclared
+  field, and fractional integer errors still name function and field.
+  The escape hatch rejected dev.aither.metrics.render, the
+  capability escape hatch rejected dev.aither.metrics.config, and
+  the generic invoke rejected invoke_extension. PASS metrics-test.
+  typed-fixtures-test also green. PASS typed-fixtures-test.
+
+Pointers restored to the published 0.7.0 packages in both SDKs,
+candidate node_modules and package-lock removed, compiled
+java-candidate classes removed, and Java recompiled against the
+published 0.7.0 as sanity.
+
+Did not run: full battery with real Ollama, PostgreSQL, and
+multimodal, out of scope for this rename, which used the fake
+provider in both SDKs. Minimal Spring app also out of scope. No
+merge in any other repository, no release, and nothing published.

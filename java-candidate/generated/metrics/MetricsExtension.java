@@ -23,13 +23,13 @@ public interface MetricsExtension {
 
     record ConfigResult(Map<String, Boolean> collectors, boolean enabled, String endpoint, String host, Map<String, String> labels, long maxLabelValueBytes, long maxSeries, long overflowEvents, String path, int port, long recordedEvents, boolean registered, String registrationError, double windowSeconds) {}
 
-    record RecordParamsEventCost(Double amount, String currency) {}
+    record Cost(Double amount, String currency) {}
 
-    record RecordParamsEventUsage(Long completionTokens, Long promptTokens, Long totalTokens) {}
+    record Usage(Long completionTokens, Long promptTokens, Long totalTokens) {}
 
-    record RecordParamsEvent(RecordParamsEventCost cost, Double durationMs, String model, String operation, String outcome, String provider, Double timestamp, String type, RecordParamsEventUsage usage) {}
+    record Event(Cost cost, Double durationMs, String model, String operation, String outcome, String provider, Double timestamp, String type, Usage usage) {}
 
-    record RecordParams(RecordParamsEvent event) {}
+    record RecordParams(Event event) {}
 
     record RecordResult(String reason, boolean recorded) {}
 

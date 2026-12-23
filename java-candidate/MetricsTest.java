@@ -60,8 +60,8 @@ public class MetricsTest {
 
             MetricsExtension.RecordResult recorded = metrics.record(
                 new MetricsExtension.RecordParams(
-                    new MetricsExtension.RecordParamsEvent(
-                        new MetricsExtension.RecordParamsEventCost(
+                    new MetricsExtension.Event(
+                        new MetricsExtension.Cost(
                             0.01, "USD"),
                         12.5,
                         "fake-model",
@@ -70,7 +70,7 @@ public class MetricsTest {
                         "fake",
                         null,
                         "chat",
-                        new MetricsExtension.RecordParamsEventUsage(
+                        new MetricsExtension.Usage(
                             3L, 5L, 8L))));
             System.out.println("record recorded=" + recorded.recorded()
                 + " reason=" + recorded.reason());

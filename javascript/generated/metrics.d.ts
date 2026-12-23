@@ -29,19 +29,19 @@ export interface ConfigResult {
   window_seconds: number;
 }
 
-export interface RecordParamsEventCost {
+export interface Cost {
   amount?: number;
   currency?: string;
 }
 
-export interface RecordParamsEventUsage {
+export interface Usage {
   completion_tokens?: number;
   prompt_tokens?: number;
   total_tokens?: number;
 }
 
-export interface RecordParamsEvent {
-  cost?: RecordParamsEventCost;
+export interface Event {
+  cost?: Cost;
   duration_ms?: number;
   model?: string;
   operation?: string;
@@ -49,11 +49,11 @@ export interface RecordParamsEvent {
   provider?: string;
   timestamp?: number;
   type?: string;
-  usage?: RecordParamsEventUsage;
+  usage?: Usage;
 }
 
 export interface RecordParams {
-  event: RecordParamsEvent;
+  event: Event;
 }
 
 export interface RecordResult {
