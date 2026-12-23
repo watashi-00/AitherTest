@@ -629,3 +629,79 @@ aither-cli in this round, the already installed 0.2.0 was verified
 identical to the aither-extensions main instead; the extension Lua
 tests; any release or publication. The repository still has no
 LICENSE file, which is an owner decision, not an audit fix.
+
+### 2026-12-23, main d5b6f30 candidate and metrics 0.2.1
+
+Pre-release validation of the frozen candidate: Aither main `d5b6f30`,
+aither-cli main `68c4737`, aither-extensions main `7f571da` with metrics
+0.2.1, and this repository at `47d9fc9`. Zero open pull requests in the
+four repositories at the start. Candidate builds were local: Java
+installed in the local Maven repository as `0.7.0-main-d5b6f30`,
+JavaScript pointing at the candidate clone with a locally built native
+addon and no published platform package. The candidate pointers only
+existed in a `/tmp` copy of this repository. Ubuntu, JDK 21, Node 26
+via nvm, Ollama with `llama3.2:1b` and `moondream`, disposable
+PostgreSQL 16 with pgvector on loopback.
+
+Finding, reproduced from a clean clone before any fix:
+`scripts/test-all.sh` prepares Lua 5.5.1 and builds the native modules
+against it, but never put that interpreter on `PATH`, so on a machine
+whose system `lua` is 5.4.8 the Lua suite failed loading the native
+modules with a version mismatch. Fixed in Aither PR #284
+(`fix/test-all-lua-path`): `test-all.sh` exports the prepared Lua
+directory at the front of `PATH` and `run-lua-tests.sh` prefers the
+prepared interpreter when it exists. The battery below ran against
+main `d5b6f30` plus that script fix. The pull request is open awaiting
+owner review; nothing was merged in this round.
+
+Ran and passed:
+- Aither full Linux suite after the fix: native CTest 8/8, Lua suite,
+  Python integration tests, Java SDK suite with 115 tests, Spring
+  modules, Java quickstart, and both smoke tests.
+- JavaScript SDK suite: typecheck and 101 tests.
+- aither-cli built from main and `go test ./...` green. The metrics
+  extension was installed by name through the CLI: release
+  `metrics-v0.2.1`, SHA-256 verified, installed tree byte identical to
+  the aither-extensions main. Manifest validation and the metrics Lua
+  tests passed with 123 assertions.
+- Java battery against the candidate: FakeTest, StreamingTest,
+  EmbeddingTest, AgentLoopTest, and MemoryCompactionTest with the fake
+  provider. PostgresTest green against the disposable pgvector server.
+  Main with Ollama `llama3.2:1b` called `get_weather` for Springfield
+  and answered 18C. MultimodalTest with moondream described the scene.
+  MetricsTest called typed config, record, snapshot, and render
+  against metrics 0.2.1 with the label `service=aithertest`,
+  recordedEvents=2, seriesCount=11, overflow at 0, and the escape
+  hatch, capability escape hatch, and generic invoke rejections naming
+  the declared function and the typed path. TypedFixturesTest green,
+  and GenerateTypedExtensions regenerated the three committed Java
+  interfaces byte identical.
+- JavaScript battery against the candidate: index, streaming,
+  embedding, agent loop, and memory and compaction with the fake
+  provider. postgres-test green on the same pgvector server, and
+  pg-auth-probe reached the server through `AITHER_PG_PORT`.
+  multimodal-test with moondream described the scene. metrics-test
+  called typed config, record, snapshot, and render against metrics
+  0.2.1, regenerated `javascript/generated/metrics.d.ts` identical to
+  the committed file, and the argument, undeclared field, fractional
+  integer, and escape hatch errors named function and field.
+  typed-fixtures-test green. ollama-tool-test: the first run answered
+  without calling the tool, a limitation of the 1b model, and the
+  second run called `get_weather` for Springfield and answered 18C.
+  Neither Ollama tool test asserts the call, so the record separates
+  the model limitation from the runtime result.
+- Spring app against the candidate starter and service client
+  `0.7.0-main-d5b6f30`, embedded transport, Ollama `llama3.2:1b`,
+  answering Hello.
+
+Pointers restored to the published 0.7.0 packages in both SDKs and in
+the Spring app, candidate `node_modules` and lockfile removed, compiled
+java-candidate classes removed, and Java recompiled against the
+published 0.7.0 as sanity. The disposable PostgreSQL container was
+removed at the end. The metrics 0.2.1 install was also refreshed in
+this repository checkout, where `extensions/` stays ignored.
+
+Did not run: any release or publication, which stays an owner decision;
+the macOS and Windows native builds, covered by CI and the release
+pipeline; a clean-install smoke of the candidate packages, which only
+exists once packages are published.
