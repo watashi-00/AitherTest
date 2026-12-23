@@ -19,9 +19,12 @@ recorded in [HISTORY.md](HISTORY.md).
   authentication probe.
 - Multimodal image input against a real vision model.
 - The official metrics extension, installed by name through aither-cli,
-  loaded before runtime start, and rendered as Prometheus text.
-- Typed extension functions generated from the extension declaration.
-  Declared functions only run through the typed handle; the
+  loaded before runtime start, and rendered as Prometheus text. The
+  main metrics test in each SDK is the typed one: `MetricsTest` in
+  Java and `metrics-test.mjs` in JavaScript, calling config, record,
+  snapshot, and render through the typed handle generated from the
+  extension declaration, with no Object in the declared path.
+  Declared functions only run through that handle; the
   undeclared-operation escape hatch rejects them by name.
 - A minimal Spring Boot app using the published starter and service client.
 
@@ -84,6 +87,15 @@ is the real Ollama tool test. `PostgresTest` only runs with
 `AITHERTEST_CANDIDATE=1` and the `AITHER_PG_*` variables set, so it never
 fires against a database by accident.
 
+`MetricsTest` is the main Java metrics test and it is typed, so it
+currently lives at `java-candidate/MetricsTest.java`, next to the
+generated interface in `java-candidate/generated/metrics/`, because
+the published 0.7.0 SDK does not have `extensionInterface` yet and
+`java/` must keep compiling against the published SDK. It moves to
+`java/src/main/java/MetricsTest.java` after the next release
+publishes the typed extension API. Until then it runs against a
+candidate SDK as described under Candidate builds.
+
 ## Run the JavaScript tests
 
 ```bash
@@ -104,6 +116,12 @@ node multimodal-test.mjs
 authentication behavior against a real server and needs `AITHER_PG_PASSWORD`
 set for the scenario under test.
 
+`javascript/metrics-test.mjs` is the main JavaScript metrics test and
+it is typed: it generates and checks `javascript/generated/metrics.d.ts`
+and calls config, record, snapshot, and render through the typed
+handle. It needs a candidate SDK with typed extension functions, so
+it runs under Candidate builds, not against the published 0.7.0.
+
 ## Candidate builds
 
 To validate a branch before release:
@@ -116,12 +134,25 @@ To validate a branch before release:
    make sure no published platform package shadows the candidate.
 2. Download devkits and install extensions through aither-cli, the same
    way a user would, instead of copying artifacts by hand.
-3. Run the fake, Ollama, PostgreSQL, multimodal, metrics, and typed
-   extension tests that apply to the change.
+3. Run the fake, Ollama, PostgreSQL, multimodal, and metrics tests
+   that apply to the change, plus the typed fixture tests.
 4. Record the round in [HISTORY.md](HISTORY.md), including what did not
    run, then restore both SDK pointers to the published packages.
 
-Typed extension tests live in `java-candidate/` and in
-`javascript/typed-metrics-test.mjs` and `javascript/typed-fixtures-test.mjs`.
-They need a candidate SDK with typed extension function support and the
-metrics extension installed under `extensions/metrics`.
+The typed metrics tests are the main metrics tests:
+`java-candidate/MetricsTest.java` in Java, with the generated
+interface in `java-candidate/generated/metrics/MetricsExtension.java`,
+and `javascript/metrics-test.mjs` in JavaScript, with the generated
+types in `javascript/generated/metrics.d.ts`. The typed fixture tests
+are `java-candidate/TypedFixturesTest.java` and
+`javascript/typed-fixtures-test.mjs`. They need a candidate SDK with
+typed extension function support and the metrics extension installed
+under `extensions/metrics`. For Java, point `aither.version` in
+`java/pom.xml` at the candidate version in the local Maven
+repository, compile with `mvn -q compile
+dependency:build-classpath -Dmdep.outputFile=cp.txt` in `java/`, then
+compile and run `MetricsTest` with `javac` and `java` against
+`cp.txt` and `java-candidate`. For JavaScript, point
+`javascript/package.json` at the candidate clone and install with
+`npm install --omit=optional` so no published platform package
+shadows the local prebuild, then run `node metrics-test.mjs`.

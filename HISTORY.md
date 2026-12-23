@@ -428,3 +428,64 @@ out of scope for this proof, which used the fake provider in both SDKs.
 Minimal Spring app also out of scope. No merge in the Aither repository,
 no release, and nothing published. The Lua suite failure above belongs
 to the candidate branch test expectation and was not fixed here.
+
+### 2026-12-22, MetricsTest as the main typed metrics test
+
+Correction to the previous round: removing the generic metrics tests
+also removed the MetricsTest name. The typed tests are now the main
+metrics tests in both SDKs, renamed without duplication.
+java-candidate/TypedMetricsTest.java became
+java-candidate/MetricsTest.java and javascript/typed-metrics-test.mjs
+became javascript/metrics-test.mjs. Both call config, record,
+snapshot, and render through the typed handle from extensionInterface,
+Java with the generated records in
+java-candidate/generated/metrics/MetricsExtension.java and JavaScript
+generating and checking javascript/generated/metrics.d.ts, keeping
+the escape hatch rejection asserts. No generic extension invoke
+call remains in the repository. The Java test stays in java-candidate because the
+published 0.7.0 SDK does not have extensionInterface yet; it moves to
+java/src/main/java/MetricsTest.java after the next release publishes
+the typed extension API, as the README now states.
+
+Candidates from fix/declared-extension-typed-only at head 30ccf3b.
+Since ad613bf the branch only gained a Lua test expectation fix, a
+Java test cleanup, and a docs note, with no SDK code change, so the
+Java candidate already installed in the local Maven repository as
+0.7.0-typedonly-20261222 remained valid for the current head and was
+reused. JavaScript pointed at the candidate clone in
+~/projects/Aither-typed-ext with npm install --omit=optional,
+symlinked to the clone, local linux-x64 prebuild, and no published
+platform package in the path. Metrics extension 0.2.0 already
+installed in extensions/metrics.
+
+Ran on the machine, Ubuntu, JDK 21, Node 26 via nvm:
+- Candidate Java: MetricsTest compiled with javac against the
+  candidate SDK and the generated interface, then called typed
+  config with port=9464 and registered=true, record with
+  recorded=true, snapshot with recordedEvents=2, and render with
+  aither_events_total. The escape hatch rejected
+  dev.aither.metrics.record, the capability escape hatch rejected
+  dev.aither.metrics.config, and the generic invoke rejected
+  invoke_extension, each naming the declared function or the typed
+  path. PASS MetricsTest.
+- Candidate JavaScript: metrics-test.mjs loaded metrics before start,
+  generated javascript/generated/metrics.d.ts and checked the
+  MetricsExtension interface with config, record, snapshot, and
+  render, then called all four through the typed handle with the
+  label service=aithertest, recorded_events=2 in the snapshot, and
+  render with aither_events_total. Argument, undeclared field, and
+  fractional integer errors still name function and field. The escape
+  hatch rejected dev.aither.metrics.render, the capability escape
+  hatch rejected dev.aither.metrics.config, and the generic invoke
+  rejected invoke_extension. PASS metrics-test. The generated .d.ts
+  came out identical to the committed one.
+
+Pointers restored to the published 0.7.0 packages in both SDKs,
+candidate node_modules and package-lock removed, compiled
+java-candidate classes removed, and Java recompiled against the
+published 0.7.0 as sanity.
+
+Did not run: full battery with real Ollama, PostgreSQL, and
+multimodal, out of scope for this rename, which used the fake
+provider in both SDKs. Minimal Spring app also out of scope. No
+merge in any other repository, no release, and nothing published.

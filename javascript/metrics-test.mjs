@@ -8,15 +8,16 @@ import {
   generateExtensionTypes,
 } from "@aither-runtime/sdk-js";
 
-// Typed calls into the official metrics extension 0.2.0 installed in
-// ../extensions, loaded before start so it can register its event
-// callback. The handle comes from runtime.extensionInterface, built
-// from the declaration captured at load; generateExtensionTypes emits
-// the matching .d.ts under generated/. Needs a candidate SDK with
-// typed extension functions.
+// Main metrics test: typed calls into the official metrics extension
+// 0.2.0 installed in ../extensions, loaded before start so it can
+// register its event callback. The handle comes from
+// runtime.extensionInterface, built from the declaration captured at
+// load; generateExtensionTypes emits the matching .d.ts under
+// generated/, checked below. Needs a candidate SDK with typed
+// extension functions; the published 0.7.0 does not have them yet.
 const here = path.dirname(fileURLToPath(import.meta.url));
 const runtime = await createRuntime({
-  chat: fakeProvider([{ content: "typed metrics ok" }]),
+  chat: fakeProvider([{ content: "metrics ok" }]),
 });
 try {
   const loaded = await runtime.loadExtensions({
@@ -31,7 +32,7 @@ try {
   console.log("loaded=", loaded.map((entry) => entry.name));
   await runtime.start();
   const response = await runtime.chat([
-    { role: "user", content: "Hello typed metrics" },
+    { role: "user", content: "Hello metrics" },
   ]);
   console.log("content=[" + response.message.content + "]");
 
@@ -219,7 +220,7 @@ try {
         + genericError);
   }
 
-  console.log("PASS typed-metrics-test");
+  console.log("PASS metrics-test");
 } finally {
   await runtime.close();
 }

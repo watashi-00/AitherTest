@@ -9,19 +9,22 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
-// Typed calls into the official metrics extension 0.2.0 installed in
-// ../extensions. The interface in generated/metrics was produced by
-// GenerateTypedExtensions from the declaration captured at load time;
-// every call below goes through runtime.extensionInterface with the
-// generated records. Load before start so the extension can register
-// its event callback. Needs a candidate SDK with typed extension
-// functions, so this lives in java-candidate, outside the Maven build
-// that compiles against the published SDK.
-public class TypedMetricsTest {
+// Main metrics test: typed calls into the official metrics extension
+// 0.2.0 installed in ../extensions. The interface in
+// generated/metrics was produced by GenerateTypedExtensions from the
+// declaration captured at load time; every declared call below goes
+// through runtime.extensionInterface with the generated records, with
+// no Object in the declared path. Load before start so the extension
+// can register its event callback. The published 0.7.0 SDK does not
+// have extensionInterface yet, so this lives in java-candidate,
+// outside the Maven build that compiles against the published SDK,
+// and moves to java/src/main/java/MetricsTest.java once a release
+// publishes the typed extension API.
+public class MetricsTest {
     public static void main(String[] args) {
         AitherRuntime runtime = AitherRuntime.builder()
             .chatProvider(FakeProvider.chat(List.of(
-                FakeProvider.respond("typed metrics ok"))))
+                FakeProvider.respond("metrics ok"))))
             .build();
         try (runtime) {
             runtime.loadExtensions(
@@ -31,7 +34,7 @@ public class TypedMetricsTest {
                     .build());
             runtime.start();
             ChatResponse response = runtime.chat(
-                List.of(ChatMessage.user("Hello typed metrics")));
+                List.of(ChatMessage.user("Hello metrics")));
             System.out.println("content=["
                 + response.message().content() + "]");
 
@@ -152,7 +155,7 @@ public class TypedMetricsTest {
                     "generic invoke error does not name the typed path: "
                         + genericError);
             }
-            System.out.println("PASS TypedMetricsTest");
+            System.out.println("PASS MetricsTest");
         }
     }
 
