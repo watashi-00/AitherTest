@@ -3,7 +3,6 @@ import io.aither.sdk.retrieval.Document;
 import io.aither.sdk.retrieval.VectorSearchResult;
 import io.aither.sdk.runtime.AitherRuntime;
 import java.util.List;
-import java.util.Map;
 
 public class EmbeddingTest {
     public static void main(String[] args) {

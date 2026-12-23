@@ -14,7 +14,7 @@ import java.util.Map;
 //
 //   java -cp "target/classes:$(cat cp.txt):../java-candidate" \
 //       GenerateTypedExtensions \
-//       ~/projects/Aither-typed-ext/tests/fixtures/extensions-typed
+//       ../../Aither/tests/fixtures/extensions-typed
 //
 // Writes generated sources under ../java-candidate/generated/.
 public class GenerateTypedExtensions {

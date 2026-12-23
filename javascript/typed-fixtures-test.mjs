@@ -8,11 +8,11 @@ import { createRuntime, fakeProvider } from "@aither-runtime/sdk-js";
 // (example_typed_base/greeting.lua) and the dependent requires the base
 // and calls it through runtime:invoke_extension. Loaded through
 // loadExtensions, called through runtime.extensionInterface. Pass the
-// fixtures directory as the first argument, or keep the candidate clone
-// at ../../Aither-typed-ext.
+// fixtures directory as the first argument, or keep an Aither clone at
+// ../../Aither next to this repository.
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixtures = process.argv[2] ?? path.join(
-  here, "..", "..", "Aither-typed-ext",
+  here, "..", "..", "Aither",
   "tests", "fixtures", "extensions-typed");
 
 const runtime = await createRuntime({

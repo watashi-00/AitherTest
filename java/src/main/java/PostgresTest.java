@@ -8,14 +8,14 @@ import io.aither.sdk.testing.FakeProvider;
 import java.util.List;
 import java.util.Map;
 
-// Needs a candidate build or a release with PostgreSQL out of the box,
-// plus AITHER_PG_* in the environment. Guarded so the published 0.6.0
-// does not fail on the old external Lua dependency path.
+// Needs a disposable PostgreSQL with pgvector and AITHER_PG_* in the
+// environment. Opt-in with AITHERTEST_POSTGRES=1 so it never writes to
+// a database by accident.
 public class PostgresTest {
     public static void main(String[] args) {
-        if (!"1".equals(System.getenv("AITHERTEST_CANDIDATE"))) {
-            System.out.println("SKIP PostgresTest: set AITHERTEST_CANDIDATE=1 "
-                + "with a candidate build and AITHER_PG_* set");
+        if (!"1".equals(System.getenv("AITHERTEST_POSTGRES"))) {
+            System.out.println("SKIP PostgresTest: set AITHERTEST_POSTGRES=1 "
+                + "with a disposable PostgreSQL and AITHER_PG_* set");
             return;
         }
         Map<String, Object> pg = Map.of(
@@ -39,6 +39,9 @@ public class PostgresTest {
             List<VectorSearchResult> matches =
                 runtime.retrieve("Aither runs on PostgreSQL", 1);
             System.out.println("match=" + matches.get(0).document().id());
+            if (!"pg-intro".equals(matches.get(0).document().id())) {
+                throw new IllegalStateException("unexpected match");
+            }
             Aitheron agent = runtime.createAitheron(AitheronConfig.builder()
                 .name("pg")
                 .sessionId("aithertest-pg-1")

@@ -19,6 +19,7 @@ try {
   });
   const id = await agent.remember("The deploy window is Friday afternoon");
   console.log("remembered=" + id);
+  if (!id) throw new Error("remember returned no id");
   const response = await agent.chat({ role: "user", content: "When is the deploy window?" });
   console.log(response.message.content);
   console.log("snapshot=", JSON.stringify(await agent.contextUsageSnapshot()));

@@ -37,6 +37,9 @@ public class MemoryCompactionTest {
                 .build());
             String id = agent.remember("The deploy window is Friday afternoon");
             System.out.println("remembered=" + id);
+            if (id == null || id.isBlank()) {
+                throw new IllegalStateException("remember returned no id");
+            }
             System.out.println(agent.chat(
                 ChatMessage.user("When is the deploy window?")).message().content());
             System.out.println("snapshot=" + agent.contextUsageSnapshot());

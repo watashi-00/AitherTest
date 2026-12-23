@@ -13,8 +13,10 @@ import java.util.Map;
 // 0.2.0 installed in ../extensions. The interface in
 // generated/metrics was produced by GenerateTypedExtensions from the
 // declaration captured at load time; every declared call below goes
-// through runtime.extensionInterface with the generated records, with
-// no Object in the declared path. Load before start so the extension
+// through runtime.extensionInterface with the generated records. The
+// snapshot series entries stay open tables, List<Map<String, Object>>,
+// because their label names are dynamic, as the declaration states.
+// Load before start so the extension
 // can register its event callback. The published 0.7.0 SDK does not
 // have extensionInterface yet, so this lives in java-candidate,
 // outside the Maven build that compiles against the published SDK,
@@ -31,6 +33,8 @@ public class MetricsTest {
                 ExtensionLoadOptions.builder()
                     .localDirectory(Path.of("..", "extensions"))
                     .enable("dev.aither.metrics")
+                    .configure("dev.aither.metrics", "labels",
+                        Map.of("service", "aithertest"))
                     .build());
             runtime.start();
             ChatResponse response = runtime.chat(
@@ -52,6 +56,11 @@ public class MetricsTest {
             if (!config.registered()) {
                 throw new IllegalStateException(
                     "metrics extension did not register");
+            }
+            if (!"aithertest".equals(config.labels().get("service"))) {
+                throw new IllegalStateException(
+                    "config labels missing service=aithertest: "
+                        + config.labels());
             }
             if (config.port() < 1 || config.port() > 65535) {
                 throw new IllegalStateException(
@@ -101,9 +110,10 @@ public class MetricsTest {
                 + " endpoint=" + rendered.endpoint()
                 + " registered=" + rendered.registered());
             System.out.println(rendered.body());
-            if (!rendered.body().contains("aither_events_total")) {
+            if (!rendered.body().contains("aither_events_total")
+                    || !rendered.body().contains("aithertest")) {
                 throw new IllegalStateException(
-                    "render missing event series");
+                    "render missing event series or label");
             }
             // Declared functions only run through the typed handle. The
             // undeclared escape hatch rejects record before argument

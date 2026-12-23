@@ -1,9 +1,10 @@
 import { createRuntime, fakeProvider } from "@aither-runtime/sdk-js";
 
-// Needs a candidate build or a release with PostgreSQL out of the box,
-// plus AITHER_PG_* in the environment.
-if (process.env.AITHERTEST_CANDIDATE !== "1") {
-  console.log("SKIP postgres-test: set AITHERTEST_CANDIDATE=1 with a candidate build and AITHER_PG_* set");
+// Needs a disposable PostgreSQL with pgvector and AITHER_PG_* in the
+// environment. Opt-in with AITHERTEST_POSTGRES=1 so it never writes to
+// a database by accident.
+if (process.env.AITHERTEST_POSTGRES !== "1") {
+  console.log("SKIP postgres-test: set AITHERTEST_POSTGRES=1 with a disposable PostgreSQL and AITHER_PG_* set");
   process.exit(0);
 }
 const pg = {
@@ -27,6 +28,7 @@ try {
   await runtime.indexDocuments([{ id: "pg-intro", text: "Aither runs on PostgreSQL" }]);
   const matches = await runtime.retrieve("Aither runs on PostgreSQL", { limit: 1 });
   console.log("match=" + matches[0].document.id);
+  if (matches[0].document.id !== "pg-intro") throw new Error("unexpected match");
   const agent = await runtime.createAitheron({ name: "pg", sessionId: "aithertest-pg-1" });
   console.log((await agent.chat({ role: "user", content: "Hello" })).message.content);
   await agent.close();

@@ -34,6 +34,10 @@ try {
   );
   console.log("stopReason=" + result.stopReason);
   console.log("content=[" + result.response.message.content + "]");
+  if (result.stopReason !== "completed"
+      || !result.response.message.content.includes("18C")) {
+    throw new Error("unexpected agent result");
+  }
   console.log("PASS agent-loop-test");
 } finally {
   await runtime.close();

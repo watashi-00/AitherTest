@@ -38,6 +38,11 @@ public class AgentLoopTest {
             System.out.println("stopReason=" + result.stopReason());
             System.out.println("content=["
                 + result.response().message().content() + "]");
+            if (!"COMPLETED".equals(String.valueOf(result.stopReason()))
+                    || !String.valueOf(result.response().message().content())
+                        .contains("18C")) {
+                throw new IllegalStateException("unexpected agent result");
+            }
             System.out.println("PASS AgentLoopTest");
         }
     }

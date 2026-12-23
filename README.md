@@ -23,9 +23,11 @@ recorded in [HISTORY.md](HISTORY.md).
   main metrics test in each SDK is the typed one: `MetricsTest` in
   Java and `metrics-test.mjs` in JavaScript, calling config, record,
   snapshot, and render through the typed handle generated from the
-  extension declaration, with no Object in the declared path.
-  Declared functions only run through that handle; the
-  undeclared-operation escape hatch rejects them by name.
+  extension declaration. The snapshot series entries stay open tables
+  (`List<Map<String, Object>>` in Java, `Record<string, unknown>[]`
+  in JavaScript) because their label names are dynamic, as the
+  declaration states. Declared functions only run through that
+  handle; the undeclared-operation escape hatch rejects them by name.
 - A minimal Spring Boot app using the published starter and service client.
 
 ## Release rule
@@ -37,8 +39,8 @@ round, including the restoration, in [HISTORY.md](HISTORY.md). Separate
 runtime failures from model limitations in the record.
 
 Current published pointers: Java `io.github.watashi-00:aither-sdk:0.7.0`
-from Maven Central and JavaScript `@aither-runtime/sdk-js@0.7.0` from npm.
-The Spring app still points at the published 0.6.0 starter.
+from Maven Central, JavaScript `@aither-runtime/sdk-js@0.7.0` from npm,
+and the Spring app on the published 0.7.0 starter and service client.
 
 ## Prerequisites
 
@@ -82,10 +84,11 @@ java -cp "target/classes:$(cat cp.txt)" FakeTest
 ```
 
 Replace `FakeTest` with `StreamingTest`, `EmbeddingTest`, `AgentLoopTest`,
-`MemoryCompactionTest`, `PostgresTest`, or `Main`. `Main`
-is the real Ollama tool test. `PostgresTest` only runs with
-`AITHERTEST_CANDIDATE=1` and the `AITHER_PG_*` variables set, so it never
-fires against a database by accident.
+`MemoryCompactionTest`, `PostgresTest`, `MultimodalTest`, or `Main`.
+`Main` is the real Ollama tool test and `MultimodalTest` needs a vision
+model in Ollama. `PostgresTest` only runs with `AITHERTEST_POSTGRES=1`
+and the `AITHER_PG_*` variables set, so it never writes to a database
+by accident.
 
 `MetricsTest` is the main Java metrics test and it is typed, so it
 currently lives at `java-candidate/MetricsTest.java`, next to the
@@ -111,16 +114,34 @@ node postgres-test.mjs
 node multimodal-test.mjs
 ```
 
-`postgres-test.mjs` and `multimodal-test.mjs` only run with
-`AITHERTEST_CANDIDATE=1`. `pg-auth-probe.mjs` checks PostgreSQL password
-authentication behavior against a real server and needs `AITHER_PG_PASSWORD`
-set for the scenario under test.
+`postgres-test.mjs` only runs with `AITHERTEST_POSTGRES=1` and the
+`AITHER_PG_*` variables set, so it never writes to a database by
+accident. `multimodal-test.mjs` needs a vision model in Ollama.
+`pg-auth-probe.mjs` checks PostgreSQL password authentication behavior
+against a real server: `node pg-auth-probe.mjs <label> <ssl:true|false>
+[cafile]`, with connection settings from `AITHER_PG_*` except the port,
+which defaults to 55432 for the disposable probe server. It prints
+`<label> OK` or `<label> ERROR` and exits 0 either way, so a scenario
+matrix can run every case.
 
 `javascript/metrics-test.mjs` is the main JavaScript metrics test and
 it is typed: it generates and checks `javascript/generated/metrics.d.ts`
 and calls config, record, snapshot, and render through the typed
 handle. It needs a candidate SDK with typed extension functions, so
 it runs under Candidate builds, not against the published 0.7.0.
+
+## Run the Spring app
+
+```bash
+cd spring
+mvn -q compile dependency:build-classpath -Dmdep.outputFile=cp.txt
+java -cp "target/classes:$(cat cp.txt)" local.aithertest.SpringMain
+```
+
+The app uses the embedded transport with the Ollama provider and model
+from `spring/src/main/resources/application.properties`. Override the
+model on the command line when the default is not installed, for
+example `--aither.chat.model=llama3.2:1b`.
 
 ## Candidate builds
 
@@ -146,13 +167,42 @@ and `javascript/metrics-test.mjs` in JavaScript, with the generated
 types in `javascript/generated/metrics.d.ts`. The typed fixture tests
 are `java-candidate/TypedFixturesTest.java` and
 `javascript/typed-fixtures-test.mjs`. They need a candidate SDK with
-typed extension function support and the metrics extension installed
-under `extensions/metrics`. For Java, point `aither.version` in
-`java/pom.xml` at the candidate version in the local Maven
-repository, compile with `mvn -q compile
-dependency:build-classpath -Dmdep.outputFile=cp.txt` in `java/`, then
-compile and run `MetricsTest` with `javac` and `java` against
-`cp.txt` and `java-candidate`. For JavaScript, point
-`javascript/package.json` at the candidate clone and install with
-`npm install --omit=optional` so no published platform package
-shadows the local prebuild, then run `node metrics-test.mjs`.
+typed extension function support, the metrics extension installed
+under `extensions/metrics`, and the `extensions-typed` fixtures from
+the candidate Aither clone for the fixture tests.
+
+For Java, point `aither.version` in `java/pom.xml` at the candidate
+version in the local Maven repository, then from `java/`:
+
+```bash
+mvn -q compile dependency:build-classpath -Dmdep.outputFile=cp.txt
+javac -cp "target/classes:$(cat cp.txt)" -d ../java-candidate \
+  ../java-candidate/MetricsTest.java \
+  ../java-candidate/TypedFixturesTest.java \
+  ../java-candidate/GenerateTypedExtensions.java \
+  ../java-candidate/generated/metrics/MetricsExtension.java \
+  ../java-candidate/generated/typed/TypedBaseExtension.java \
+  ../java-candidate/generated/typed/TypedDependentExtension.java
+java -cp "target/classes:$(cat cp.txt):../java-candidate" MetricsTest
+java -cp "target/classes:$(cat cp.txt):../java-candidate" \
+  TypedFixturesTest ../../Aither/tests/fixtures/extensions-typed
+```
+
+`GenerateTypedExtensions` regenerates the interfaces under
+`java-candidate/generated/` from the declarations captured at load
+time; run it the same way with the fixtures directory as its only
+argument, and check the diff before keeping the result.
+
+For JavaScript, point `javascript/package.json` at the candidate
+clone and install with `npm install --omit=optional` so no published
+platform package shadows the local prebuild, then:
+
+```bash
+node metrics-test.mjs
+node typed-fixtures-test.mjs ../../Aither/tests/fixtures/extensions-typed
+```
+
+`metrics-test.mjs` rewrites `javascript/generated/metrics.d.ts`;
+check the diff before keeping the result. The fixtures path above
+assumes an Aither clone next to this repository; pass the real path
+when the candidate clone lives elsewhere.

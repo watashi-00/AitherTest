@@ -1,9 +1,17 @@
 import { createRuntime, fakeProvider } from "@aither-runtime/sdk-js";
 // usage: node pg-auth-probe.mjs <label> <ssl:true|false> [cafile]
+// Connection settings come from AITHER_PG_* like the other PostgreSQL
+// tests, except the port defaults to 55432, the disposable probe server.
+// Prints "<label> OK ..." or "<label> ERROR ..." and exits 0 either way,
+// so a scenario matrix can run every case.
 const [label, sslArg, cafile] = process.argv.slice(2);
 const pg = {
-  provider: "postgres", host: "127.0.0.1", port: 55432,
-  database: "aither", user: "aither", password: process.env.AITHER_PG_PASSWORD ?? "",
+  provider: "postgres",
+  host: process.env.AITHER_PG_HOST ?? "127.0.0.1",
+  port: Number(process.env.AITHER_PG_PORT ?? 55432),
+  database: process.env.AITHER_PG_DATABASE ?? "aither",
+  user: process.env.AITHER_PG_USER ?? "aither",
+  password: process.env.AITHER_PG_PASSWORD ?? "",
   dimensions: 8, ssl: sslArg === "true",
 };
 if (cafile) pg.ssl_ca_file = cafile;

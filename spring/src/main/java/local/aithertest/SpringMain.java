@@ -1,3 +1,5 @@
+package local.aithertest;
+
 import io.aither.sdk.chat.ChatMessage;
 import io.aither.sdk.client.AitherClient;
 import java.util.List;

@@ -548,3 +548,84 @@ Did not run: full battery with real Ollama, PostgreSQL, and
 multimodal, out of scope for this rename, which used the fake
 provider in both SDKs. Minimal Spring app also out of scope. No
 merge in any other repository, no release, and nothing published.
+
+### 2026-12-22, audit closure
+
+Full audit of this repository with executed reproduction, on the
+machine, Ubuntu, JDK 21, Node 26 via nvm, plus the published
+JavaScript battery on Node 24 in a clean clone. Findings fixed in
+this round: the Spring app still pointed at the published 0.6.0
+starter and service client while the SDK pointers were on 0.7.0, now
+0.7.0 everywhere; `SpringMain` sat in the default package, so the
+app compiled but failed to start with a `jakarta.servlet.Filter`
+`NoClassDefFoundError` from the default-package component scan, now
+in `local.aithertest` and executed against Ollama; the PostgreSQL
+and multimodal tests still carried candidate guards from the 0.6.0
+era, now PostgreSQL is an explicit `AITHERTEST_POSTGRES=1` opt-in
+against a disposable database, multimodal runs against the
+published packages, and the Java `MultimodalTest` moved into
+`java/src/main/java`; `pg-auth-probe.mjs` ignored the `AITHER_PG_*`
+connection settings and always dialed port 55432, reproduced
+against a server on another port, now it reads the environment with
+the probe port as the default; the README and the Java metrics test
+claimed no Object in the declared path while the snapshot series
+entries are open tables, `List<Map<String, Object>>` and
+`Record<string, unknown>[]`, because their label names are dynamic,
+now stated as declared; the typed fixture tests defaulted to the
+stale `Aither-typed-ext` clone path, now `../../Aither` or an
+explicit argument; the Java metrics test did not configure or check
+the `service=aithertest` label the JavaScript test checks, now both
+do, and the JavaScript test checks the config port bounds like the
+Java one; the agent loop, memory, and PostgreSQL tests printed PASS
+without asserting their deterministic fake results, now they assert
+them. Secret scan over every blob in the history found no
+credentials, `extensions/` stays ignored and untracked, and the
+installed metrics 0.2.0 is byte identical to the aither-extensions
+main.
+
+Ran and passed:
+- Published 0.7.0 Java: compile, FakeTest, StreamingTest,
+  EmbeddingTest, AgentLoopTest, and MemoryCompactionTest with the
+  fake provider. Main with Ollama llama3.2:1b called get_weather
+  and answered 18C. MultimodalTest with moondream described the
+  scene. PostgresTest green with disposable pgvector pg16 on
+  loopback under the new opt-in.
+- Published 0.7.0 JavaScript: index, streaming, embedding, agent
+  loop, and memory and compaction with the fake provider.
+  ollama-tool-test with llama3.2:1b called get_weather and answered
+  18C. multimodal-test with moondream described the scene.
+  postgres-test green on the same pgvector, and pg-auth-probe
+  reached the server through `AITHER_PG_PORT`. Against the
+  published SDK the typed metrics test fails at import, no
+  `generateExtensionTypes` export, which is why it stays candidate
+  only until the next release.
+- Spring on the published 0.7.0 starter: compile and execution
+  with the embedded transport against Ollama llama3.2:1b,
+  answering Hello.
+- Candidate from Aither main 459a7a5, built in /tmp on the machine,
+  Java installed in the local Maven repository as
+  0.7.0-main-459a7a5 with the SDK suite green, 112 tests, and
+  JavaScript pointing at the candidate clone with a local linux-x64
+  prebuild and no published platform package in the path.
+  MetricsTest and metrics-test.mjs called typed config, record,
+  snapshot, and render with the label service=aithertest,
+  recordedEvents=2, and render with aither_events_total, and the
+  escape hatch, capability escape hatch, and generic invoke
+  rejections named the declared function and the typed path.
+  TypedFixturesTest and typed-fixtures-test.mjs green against the
+  candidate fixtures. GenerateTypedExtensions regenerated the three
+  Java interfaces byte identical to the committed ones, and
+  metrics-test.mjs regenerated `javascript/generated/metrics.d.ts`
+  identical to the committed one, so the generated types match the
+  current metrics declaration with the short type names.
+
+Pointers in this repository stay on the published 0.7.0 packages in
+both SDKs and in the Spring app; the candidate pointers only ever
+existed in the /tmp copy. The disposable PostgreSQL container was
+removed at the end.
+
+Did not run: installing the metrics extension by name through
+aither-cli in this round, the already installed 0.2.0 was verified
+identical to the aither-extensions main instead; the extension Lua
+tests; any release or publication. The repository still has no
+LICENSE file, which is an owner decision, not an audit fix.

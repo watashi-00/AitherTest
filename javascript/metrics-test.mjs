@@ -86,6 +86,9 @@ try {
   if (config.registered !== true) {
     throw new Error("metrics extension did not register");
   }
+  if (config.port < 1 || config.port > 65535) {
+    throw new Error("config port outside declared bounds: " + config.port);
+  }
   if (config.labels.service !== "aithertest") {
     throw new Error("config labels missing service=aithertest");
   }

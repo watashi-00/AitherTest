@@ -1,7 +1,6 @@
-// Candidate only: multimodal content landed after 0.6.0. Move this file
-// into java/src/main/java when validating a candidate build or the next
-// release, with a vision model such as moondream in Ollama.
-// Kept out of the default compile so the published 0.6.0 still builds.
+// Real multimodal test against a vision model in Ollama, model from
+// AITHER_VISION_MODEL, default moondream:latest. Run from java/ so
+// assets/scene.png resolves.
 import io.aither.sdk.chat.ChatMessage;
 import io.aither.sdk.chat.ContentPart;
 import io.aither.sdk.runtime.AitherRuntime;
