@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>local</groupId>
+  <artifactId>aither-test-candidate</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- Candidate SDK and Maven plugin version, installed in the
+         local Maven repository from the Aither branch under test. -->
+    <aither.version>0.8.0</aither.version>
+    <!-- Static extensions are declared with @AitherExtensions in the
+         test sources. The annotation processor shipped in the SDK
+         generates the typed interfaces during compilation; nothing
+         is generated or compiled after an extension is loaded. This
+         property only tells the processor where the typed fixtures
+         live, so "base" and "dependent" resolve there. -->
+    <fixtures.dir>${project.basedir}/../../Aither/tests/fixtures/extensions-typed</fixtures.dir>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>io.github.watashi-00</groupId>
+      <artifactId>aither-sdk</artifactId>
+      <version>${aither.version}</version>
+    </dependency>
+  </dependencies>
+  <build>
+    <sourceDirectory>${project.basedir}</sourceDirectory>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+        <configuration>
+          <includes>
+            <include>MetricsTest.java</include>
+            <include>TypedFixturesTest.java</include>
+          </includes>
+          <compilerArgs>
+            <arg>-Aaither.extensions.dir=${fixtures.dir}</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

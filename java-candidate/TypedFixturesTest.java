@@ -1,5 +1,4 @@
-import generated.typed.TypedBaseExtension;
-import generated.typed.TypedDependentExtension;
+import io.aither.sdk.runtime.AitherExtensions;
 import io.aither.sdk.runtime.AitherRuntime;
 import io.aither.sdk.runtime.ExtensionArguments;
 import io.aither.sdk.runtime.ExtensionLoadOptions;
@@ -10,9 +9,12 @@ import java.util.List;
 // Dependency and multi-module proof with the extensions-typed fixtures
 // from the Aither repo: the base implements greet in an internal module
 // (example_typed_base/greeting.lua) and the dependent requires the base
-// and calls it through runtime:invoke_extension. Interfaces in
-// generated/typed came from GenerateTypedExtensions. Run from java/
-// with the fixtures directory as the only argument.
+// and calls it through runtime:invoke_extension. The interfaces are
+// generated during compilation by the SDK annotation processor from
+// the fixture declarations; pom.xml only tells the processor where
+// the fixtures live. Run with the fixtures directory as the only
+// argument.
+@AitherExtensions({"base", "dependent"})
 public class TypedFixturesTest {
     public static void main(String[] args) {
         if (args.length != 1) {
