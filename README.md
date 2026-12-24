@@ -90,14 +90,16 @@ model in Ollama. `PostgresTest` only runs with `AITHERTEST_POSTGRES=1`
 and the `AITHER_PG_*` variables set, so it never writes to a database
 by accident.
 
-`MetricsTest` is the main Java metrics test and it is typed, so it
-currently lives at `java-candidate/MetricsTest.java`, next to the
-generated interface in `java-candidate/generated/metrics/`, because
-the published 0.7.0 SDK does not have `extensionInterface` yet and
-`java/` must keep compiling against the published SDK. It moves to
-`java/src/main/java/MetricsTest.java` after the next release
-publishes the typed extension API. Until then it runs against a
-candidate SDK as described under Candidate builds.
+`MetricsTest` is the main Java metrics test and it is typed. It
+currently lives at `java-candidate/MetricsTest.java` while the typed
+`loadExtension` flow is validated against a candidate SDK and Maven
+plugin; it moves to `java/src/main/java/MetricsTest.java` after a
+release publishes that flow. The metrics extension is a static build
+dependency there: `@AitherExtensions("metrics")` on `MetricsTest`
+makes the annotation processor shipped in the SDK generate the
+interface during compilation, and `loadExtension` returns the typed
+handle ready. Nothing is generated or compiled after the extension
+is loaded.
 
 ## Run the JavaScript tests
 
@@ -161,37 +163,31 @@ To validate a branch before release:
    run, then restore both SDK pointers to the published packages.
 
 The typed metrics tests are the main metrics tests:
-`java-candidate/MetricsTest.java` in Java, with the generated
-interface in `java-candidate/generated/metrics/MetricsExtension.java`,
-and `javascript/metrics-test.mjs` in JavaScript, with the generated
-types in `javascript/generated/metrics.d.ts`. The typed fixture tests
-are `java-candidate/TypedFixturesTest.java` and
+`java-candidate/MetricsTest.java` in Java and
+`javascript/metrics-test.mjs` in JavaScript, with the generated types
+in `javascript/generated/metrics.d.ts`. The typed fixture tests are
+`java-candidate/TypedFixturesTest.java` and
 `javascript/typed-fixtures-test.mjs`. They need a candidate SDK with
 typed extension function support, the metrics extension installed
 under `extensions/metrics`, and the `extensions-typed` fixtures from
 the candidate Aither clone for the fixture tests.
 
-For Java, point `aither.version` in `java/pom.xml` at the candidate
-version in the local Maven repository, then from `java/`:
+For Java, install the candidate SDK into the local Maven repository
+under the candidate version, then build the candidate project. The
+annotation processor shipped in the SDK reads the static extensions
+declared with `@AitherExtensions` in the test sources and generates
+the typed interfaces during compilation; no generation program runs
+after an extension is loaded:
 
 ```bash
-mvn -q compile dependency:build-classpath -Dmdep.outputFile=cp.txt
-javac -cp "target/classes:$(cat cp.txt)" -d ../java-candidate \
-  ../java-candidate/MetricsTest.java \
-  ../java-candidate/TypedFixturesTest.java \
-  ../java-candidate/GenerateTypedExtensions.java \
-  ../java-candidate/generated/metrics/MetricsExtension.java \
-  ../java-candidate/generated/typed/TypedBaseExtension.java \
-  ../java-candidate/generated/typed/TypedDependentExtension.java
-java -cp "target/classes:$(cat cp.txt):../java-candidate" MetricsTest
-java -cp "target/classes:$(cat cp.txt):../java-candidate" \
-  TypedFixturesTest ../../Aither/tests/fixtures/extensions-typed
+cd java-candidate
+mvn -q compile dependency:build-classpath -Dmdep.outputFile=cp.txt \
+  -Daither.version=<candidate-version> \
+  -Dfixtures.dir=<path-to-Aither-clone>/tests/fixtures/extensions-typed
+java -cp "target/classes:$(cat cp.txt)" MetricsTest
+java -cp "target/classes:$(cat cp.txt)" \
+  TypedFixturesTest <path-to-Aither-clone>/tests/fixtures/extensions-typed
 ```
-
-`GenerateTypedExtensions` regenerates the interfaces under
-`java-candidate/generated/` from the declarations captured at load
-time; run it the same way with the fixtures directory as its only
-argument, and check the diff before keeping the result.
 
 For JavaScript, point `javascript/package.json` at the candidate
 clone and install with `npm install --omit=optional` so no published

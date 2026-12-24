@@ -1,27 +1,25 @@
-import generated.metrics.MetricsExtension;
 import io.aither.sdk.chat.ChatMessage;
 import io.aither.sdk.chat.ChatResponse;
 import io.aither.sdk.runtime.AitherRuntime;
+import io.aither.sdk.runtime.AitherExtensions;
 import io.aither.sdk.runtime.ExtensionArguments;
-import io.aither.sdk.runtime.ExtensionLoadOptions;
 import io.aither.sdk.testing.FakeProvider;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
 // Main metrics test: typed calls into the official metrics extension
-// 0.2.0 installed in ../extensions. The interface in
-// generated/metrics was produced by GenerateTypedExtensions from the
-// declaration captured at load time; every declared call below goes
-// through runtime.extensionInterface with the generated records. The
-// snapshot series entries stay open tables, List<Map<String, Object>>,
-// because their label names are dynamic, as the declaration states.
-// Load before start so the extension
-// can register its event callback. The published 0.7.0 SDK does not
-// have extensionInterface yet, so this lives in java-candidate,
-// outside the Maven build that compiles against the published SDK,
-// and moves to java/src/main/java/MetricsTest.java once a release
-// publishes the typed extension API.
+// installed in ../extensions. The extension is declared with
+// @AitherExtensions below: the annotation processor shipped in the
+// SDK generates MetricsExtension from its declaration during this
+// compilation, and loadExtension returns the typed handle ready.
+// Nothing is generated or compiled after the load. The snapshot series
+// entries stay open tables, List<Map<String, Object>>, because their
+// label names are dynamic, as the declaration states. Load before
+// start so the extension can register its event callback. This lives
+// in java-candidate while the typed loadExtension flow is validated
+// against a candidate SDK and plugin, and moves to
+// java/src/main/java/MetricsTest.java once a release publishes it.
+@AitherExtensions("metrics")
 public class MetricsTest {
     public static void main(String[] args) {
         AitherRuntime runtime = AitherRuntime.builder()
@@ -29,21 +27,15 @@ public class MetricsTest {
                 FakeProvider.respond("metrics ok"))))
             .build();
         try (runtime) {
-            runtime.loadExtensions(
-                ExtensionLoadOptions.builder()
-                    .localDirectory(Path.of("..", "extensions"))
-                    .enable("dev.aither.metrics")
-                    .configure("dev.aither.metrics", "labels",
-                        Map.of("service", "aithertest"))
-                    .build());
+            MetricsExtension metrics = runtime.loadExtension(
+                "../extensions/metrics/manifest.lua",
+                Map.of("labels", Map.of("service", "aithertest")),
+                MetricsExtension.class);
             runtime.start();
             ChatResponse response = runtime.chat(
                 List.of(ChatMessage.user("Hello metrics")));
             System.out.println("content=["
                 + response.message().content() + "]");
-
-            MetricsExtension metrics = runtime.extensionInterface(
-                "dev.aither.metrics", MetricsExtension.class);
 
             MetricsExtension.ConfigResult config = metrics.config();
             System.out.println("config endpoint=" + config.endpoint()
