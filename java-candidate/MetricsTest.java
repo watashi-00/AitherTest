@@ -19,7 +19,7 @@ import java.util.Map;
 // in java-candidate while the typed loadExtension flow is validated
 // against a candidate SDK and plugin, and moves to
 // java/src/main/java/MetricsTest.java once a release publishes it.
-@AitherExtensions("metrics")
+@AitherExtensions("../extensions/metrics")
 public class MetricsTest {
     public static void main(String[] args) {
         AitherRuntime runtime = AitherRuntime.builder()
@@ -27,8 +27,12 @@ public class MetricsTest {
                 FakeProvider.respond("metrics ok"))))
             .build();
         try (runtime) {
+            // Single declaration: the annotation above names the
+            // extension directory, the generated interface embeds its
+            // manifest path, and this load repeats no path. The
+            // explicit loadExtension(String, Map, Class) form remains
+            // equally valid.
             MetricsExtension metrics = runtime.loadExtension(
-                "../extensions/metrics/manifest.lua",
                 Map.of("labels", Map.of("service", "aithertest")),
                 MetricsExtension.class);
             runtime.start();
