@@ -1165,3 +1165,37 @@ decision; macOS and Windows native builds, covered by CI; a
 clean-install smoke of the candidate packages, which only exists
 once packages are published; the full Ollama and Spring battery,
 unchanged by this delta and covered in the previous rounds.
+
+### 2026-12-25, 0.9.0 tombstone prune hardening candidate
+
+Validation of the delta merged after the tombstone pruning round:
+conditional Qdrant prune and tombstone indexes (#344), on merged
+main `daf6cbb`. Candidate builds were local: Java installed in the
+local Maven repository as `0.9.0-main-daf6cbb`, JavaScript pointing
+at the candidate clone with a locally built native addon. Candidate
+pointers only existed in `/tmp` copies of this repository.
+Disposable PostgreSQL 16 with pgvector and Qdrant 1.20.3 on
+loopback.
+
+Ran and passed:
+
+- Lua store tests on the candidate: Qdrant, PostgreSQL and
+  embedding migration suites.
+- Live persistence integration against both disposable stores with
+  `AITHER_REQUIRE_LIVE_INTEGRATION=1`: PostgreSQL VectorStore and
+  SessionStore, Qdrant VectorStore and Qdrant exact search.
+- JavaScript `rag-delta-test` and Java `RagDeltaTest` against the
+  candidate, including tombstone prune inside and past the
+  retention window, chunking, filter, inclusive `min_score`,
+  `openai_compatible` embeddings and cancellation.
+
+Pointers in this repository stayed on the published 0.8.0 packages.
+The candidate `0.9.0-main-daf6cbb` artifacts remain in the local
+Maven repository and the candidate clone remains at
+`~/projects/Aither-candidate-rag-delta` on main `daf6cbb`.
+
+Did not run: any tag, release, or publication, which stays an owner
+decision; macOS and Windows native builds, covered by CI; a
+clean-install smoke of the candidate packages, which only exists
+once packages are published; the full Ollama and Spring battery,
+unchanged by this delta and covered in the previous rounds.
