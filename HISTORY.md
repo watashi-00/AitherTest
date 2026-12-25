@@ -705,3 +705,356 @@ Did not run: any release or publication, which stays an owner decision;
 the macOS and Windows native builds, covered by CI and the release
 pipeline; a clean-install smoke of the candidate packages, which only
 exists once packages are published.
+
+### 2026-12-24, main d61e237 candidate for 0.9.0 and metrics 0.2.2
+
+Pre-release validation of the 0.9.0 candidate tree: Aither main
+`d61e237` (the 0.9.0 preparation is a version bump and docs over this
+tree, code unchanged; Umbra stays stock Lua 5.5.1 pinned at
+`7579fc9d7ed90240487251dfb69168f8e64e9294` until 1.0.0), aither-cli
+main `eaddb3f`, and metrics 0.2.2 installed by name through the CLI
+(release `metrics-v0.2.2`, SHA-256 verified). Candidate builds were
+local: Java installed in the local Maven repository as
+`0.9.0-main-d61e237`, JavaScript pointing at the candidate clone with
+a locally built native addon and no published platform package. The
+candidate pointers only existed in a `/tmp` copy of this repository.
+Ubuntu, JDK 21, Node 26 via nvm, Ollama with `llama3.2:1b` and
+`moondream`, disposable PostgreSQL 16 with pgvector on loopback.
+
+Findings, all reproduced by execution:
+
+- JavaScript SDK suite on Node 26: 107 of 108 tests pass.
+  `chat AbortSignal during retry backoff stops before the next
+  attempt` fails consistently (full suite plus three isolated
+  reruns): the abort does not interrupt the 5 second retry backoff,
+  so the call settles only after the backoff elapses. The same tree
+  is green in CI on Node 22 and 24, so this is either Node 26
+  specific or specific to the locally built addon; it is not a flake.
+  The AitherTest JavaScript battery itself was fully green.
+- `scripts/test-all.sh` stops in the service process integration
+  tests on this machine: the system LuaRocks is a Lua 5.1 script, so
+  `test_luarocks_tree_loads_extension` fails with `Failed finding Lua
+  header files` when the prepared Lua 5.5.1 is on `PATH`. The test
+  only skips when LuaRocks is absent, not when it targets another Lua
+  version. The remaining test-all steps were run separately and
+  passed (native TLS integration, benchmark hosts, Java packaging,
+  quickstart, JNI and client smokes).
+- The Maven plugin module declares JUnit Jupiter tests but pins no
+  surefire version, so Maven runs surefire 2.17 and reports
+  `Tests run: 0`: the two plugin unit tests never execute. The
+  plugin itself was validated as a consumer below.
+- Regenerating the typed Java interfaces with the candidate adds
+  `EXTENSION_NAME` and `DECLARATION_FINGERPRINT` constants to all
+  three committed interfaces; the regenerated files are kept in this
+  repository. `javascript/generated/metrics.d.ts` regenerated
+  identical.
+
+Ran and passed:
+
+- Aither native CTest 8/8 and the Lua suite through test-all up to
+  the LuaRocks environment failure above; worker pool integration
+  green; native TLS integration, benchmark host build, Java
+  quickstart against the candidate, JNI smoke, and client smoke
+  green when run separately.
+- Java modules installed as the candidate: runtime suite 122 tests,
+  Spring Boot starter, Spring AI, service client, and the Maven
+  plugin module all build and install.
+- aither-cli built from main, `go test ./...` green, metrics 0.2.2
+  installed by name with SHA-256 verification, manifest check
+  green, and the metrics Lua tests pass with 134 assertions.
+- Java battery against the candidate: FakeTest, StreamingTest,
+  EmbeddingTest, AgentLoopTest, and MemoryCompactionTest with the
+  fake provider. PostgresTest green against the disposable pgvector
+  server. Main with Ollama `llama3.2:1b` called `get_weather` for
+  Springfield and answered 18C. MultimodalTest with moondream
+  described the scene. MetricsTest called typed config, record,
+  snapshot, and render against metrics 0.2.2 with the label
+  `service=aithertest`, recordedEvents=2, seriesCount=11, overflow
+  at 0, and the escape hatch, capability escape hatch, and generic
+  invoke rejections naming the declared function and the typed path.
+  TypedFixturesTest green.
+- Annotation processor consumer project against the candidate:
+  `@AitherExtensions("metrics")` generated `MetricsExtension` at
+  compile time with extension name, version 0.2.2, manifest path,
+  and declaration fingerprint; `loadExtension(Class)` plus typed
+  config, record, snapshot, and render passed. Maven plugin
+  consumer project against the candidate: the
+  `generate-extension-interfaces` goal generated
+  `DevAitherMetricsExtension` in generate-sources and the same typed
+  load and config call passed. Neither consumer project is committed
+  in this repository yet.
+- JavaScript battery against the candidate: index, streaming,
+  embedding, agent loop, and memory and compaction with the fake
+  provider. postgres-test green on the same pgvector server, and
+  pg-auth-probe reached the server through `AITHER_PG_PORT` (plain
+  OK, TLS required correctly rejected by the non-TLS server).
+  multimodal-test with moondream described the scene.
+  ollama-tool-test called `get_weather` for Springfield and answered
+  18C. metrics-test called typed config, record, snapshot, and
+  render against metrics 0.2.2 and regenerated
+  `javascript/generated/metrics.d.ts` identical to the committed
+  file. typed-fixtures-test green.
+- Spring app against the candidate starter and service client,
+  embedded transport, Ollama `llama3.2:1b`, answering Hello.
+
+Pointers restored to the published 0.8.0 packages in both SDKs and
+in the Spring app (they still pointed at 0.7.0 before this round),
+candidate `node_modules` and lockfile removed, compiled
+java-candidate classes removed, and sanity checks run against the
+published packages after deleting the locally overwritten 0.8.0
+artifacts from the local Maven repository so Maven Central served
+them: Java compile, FakeTest, and the typed MetricsTest green;
+JavaScript install from npm with the published linux-x64 platform
+package, index and metrics-test green; Spring compile green. The
+disposable PostgreSQL container was removed at the end. The metrics
+0.2.2 install was also refreshed in this repository checkout, where
+`extensions/` stays ignored. The candidate
+`0.9.0-main-d61e237` artifacts remain in the local Maven repository.
+
+Did not run: any tag, release, publication, or merge, which stays an
+owner decision; the macOS and Windows native builds, covered by CI
+and the release pipeline; a clean-install smoke of the candidate
+packages, which only exists once packages are published; moving
+`MetricsTest` from `java-candidate/` into `java/src/main/java/`,
+still pending cleanup now that the published SDK has the typed API.
+
+### 2026-12-24, final main fd9f6b6 candidate for 0.9.0
+
+Pre-release validation of the final 0.9.0 tree: Aither main `fd9f6b6`
+(merge of the 0.9.0 preparation #300, no tag and no publication yet),
+covering the delta since the `d61e237` round: Qdrant UUIDv5 point IDs
+without luaossl (#302), the Gradle annotation processor path and
+processor documentation (#304), typed persistence status and retry
+results in the Java and JavaScript SDKs (#305), the pinned surefire in
+the Maven plugin module, and the darwin tag commit fix in the manual
+publish workflows (#315, workflow only, not exercised here). Candidate
+builds were local from a fresh clone of main: Java installed in the
+local Maven repository as `0.9.0-main-fd9f6b6`, JavaScript pointing at
+the candidate clone with a locally built native addon and no published
+platform package. The candidate pointers only existed in a `/tmp` copy
+of this repository. Ubuntu, JDK 21, Node 26 via nvm, Ollama with
+`llama3.2:1b` and `moondream`, disposable PostgreSQL 16 with pgvector
+on loopback, metrics 0.2.2 already installed under `extensions/`.
+
+Findings, all reproduced by execution, none fixed in this round:
+
+- `npm ci` in `sdks/aither-js` fails with EUSAGE on this tree, also
+  with `--ignore-scripts --omit=optional`, the exact form the JS CI
+  typecheck job runs: the lockfile optionalDependencies now require
+  the platform packages at 0.9.0, but the resolved lock entries still
+  carry 0.8.0. `scripts/sync-version.py` rewrites the requirement and
+  documents that the resolved entries only refresh after npm publish,
+  with one lockfile regeneration commit after each release. Until
+  that regeneration, a clean `npm ci` of the SDK does not work on
+  main. The candidate was installed with
+  `npm install --omit=optional --package-lock=false` instead, which
+  leaves the committed lockfile untouched.
+- `npm ci` in `examples/quickstart/javascript` succeeds but installs
+  `@aither-runtime/sdk-js` 0.5.0: the lockfile claims version 0.9.0
+  while `resolved` still points at the 0.5.0 tarball, so the
+  quickstart silently runs an old published SDK. Same lockfile
+  regeneration class as above, older and silent.
+- `scripts/test-all.sh` still stops in the service process integration
+  tests on this machine for the same environment reason as the
+  previous round: the system LuaRocks targets Lua 5.1, so
+  `test_luarocks_tree_loads_extension` fails with `Failed finding Lua
+  header files`. The remaining test-all steps were run separately and
+  passed.
+- The JavaScript AbortSignal retry backoff test that failed on Node 26
+  in the previous round passes now, in the full suite: 108 tests, 107
+  pass, 1 skipped (the bundled platform addon load, skipped because
+  no platform package is installed for the candidate).
+
+Ran and passed:
+
+- Aither native CTest 8/8 and the full Lua suite (46 test files)
+  through test-all up to the LuaRocks environment failure above,
+  including `qdrant_vector_store_test` with the known UUIDv5 vectors
+  for the DNS namespace plus `doc-1` and plus 100 `a` bytes, checked
+  independently against Python `uuid.uuid5`, and
+  `package.loaded["openssl.digest"]` still nil after upsert. No
+  `luaossl` reference remains in `src/`, `sdks/`, or `native/`; only
+  the release notes mention dropping it. Worker pool integration
+  green; native TLS integration, benchmark host build, Java
+  quickstart against the candidate, JNI smoke, and client smoke green
+  when run separately.
+- Java modules installed as the candidate: runtime suite 123 tests,
+  Spring Boot starter, Spring AI, and service client build and
+  install. The Maven plugin module now runs its 2 unit tests under
+  the pinned surefire instead of reporting `Tests run: 0`.
+- JavaScript SDK `npm run test:all` against the locally built addon:
+  typecheck green, 107 of 108 tests pass, 1 skipped as above.
+- Java battery against the candidate: FakeTest, StreamingTest,
+  EmbeddingTest, AgentLoopTest, and MemoryCompactionTest with the
+  fake provider. PostgresTest green against the disposable pgvector
+  server. Main with Ollama `llama3.2:1b` answered 18C for Springfield.
+  MultimodalTest with moondream described the scene. MetricsTest typed
+  config, record, snapshot, and render against metrics 0.2.2 with
+  recordedEvents=2, seriesCount=11, overflow at 0, and the three
+  escape hatch rejections. TypedFixturesTest green.
+- Typed persistence as a consumer, new in this round:
+  `java-candidate/PersistenceTypedTest.java` and
+  `javascript/persistence-typed-test.mjs` configure the PostgreSQL
+  vector and session stores with the outbox write policy and check
+  `persistenceStatus` and `retryPersistence` (plain and forced) as
+  typed values: both stores report pending=0, failed=0, lastError
+  null or absent, and retry attempted, delivered, and remaining all
+  zero after a delivered write. A direct store without the outbox
+  policy reports no entry, which is the documented semantics.
+- Annotation processor consumers against the candidate: the Gradle
+  consumer project generated `MetricsExtension` at compile time with
+  extension name `dev.aither.metrics`, version 0.2.2, and declaration
+  fingerprint, and `loadExtension(Class)` plus typed config passed
+  under `./gradlew clean run`. The Maven processor consumer generated
+  the same interface and typed config passed. Neither consumer project
+  is committed in this repository yet.
+- JavaScript battery against the candidate: index, streaming,
+  embedding, agent loop, and memory and compaction with the fake
+  provider. postgres-test and persistence-typed-test green on the
+  same pgvector server, pg-auth-probe plain OK and TLS correctly
+  rejected by the non-TLS server. multimodal-test with moondream
+  described the scene. ollama-tool-test answered 18C for Springfield.
+  metrics-test typed config, record, snapshot, and render against
+  metrics 0.2.2, regenerated `javascript/generated/metrics.d.ts`
+  identical. typed-fixtures-test green.
+- Spring app against the candidate starter and service client,
+  embedded transport, Ollama `llama3.2:1b`, answering Hello.
+- Web quickstart `npm ci` and `npm run check` green.
+
+Pointers in this repository stayed on the published 0.8.0 packages in
+both SDKs and in the Spring app; the candidate pointers only existed
+in the `/tmp` copy, which was discarded with the disposable
+PostgreSQL container. Sanity checks against the published packages in
+this checkout: Java compile, FakeTest, and the typed MetricsTest
+green; JavaScript install from npm at 0.8.0, index, metrics-test, and
+persistence-typed-test green; Spring compile green. Candidate
+`node_modules` and lockfile from the sanity install were removed.
+The candidate `0.9.0-main-fd9f6b6` artifacts remain in the local Maven
+repository, and the candidate clone remains at
+`~/projects/Aither-candidate-090-final` on a clean `fd9f6b6`.
+
+Did not run: any tag, release, publication, or merge, which stays an
+owner decision; the macOS and Windows native builds, covered by CI
+and the release pipeline; the manual publish workflows changed in
+#315; a live Qdrant server, the Qdrant store was exercised through
+its fake transport test with known UUIDv5 vectors; a clean-install
+smoke of the candidate packages, which only exists once packages are
+published; moving `MetricsTest` from `java-candidate/` into
+`java/src/main/java/`, still pending cleanup.
+
+### 2026-12-24, RAG delta candidate for 0.9.0
+
+Validation of the RAG delta merged after the `fd9f6b6` round: Java
+typed chunking and metadata filter parity (#333),
+`openai_compatible` embeddings (#322), inclusive `min_score` with
+store pushdown and the #323 decision keeping hybrid, sparse, rerank,
+and query expansion out of the 1.0 contract (#326), embedding
+migration hardening (#325), cancellation for embedding, retrieval,
+indexing, deletion, and migration (#331), and the retrieval
+evaluation protocol series 2 (#324). Candidate builds were local
+from main `bfb8b48`: Java installed in the local Maven repository as
+`0.9.0-main-bfb8b48`, JavaScript pointing at the candidate clone
+with a locally built native addon and no published platform
+package. The candidate pointers only existed in a `/tmp` copy of
+this repository. Ubuntu, JDK 21, Node 26 via nvm, Ollama with
+`llama3.2:1b`, `moondream`, and `nomic-embed-text:latest`,
+disposable PostgreSQL 16 with pgvector on loopback, metrics 0.2.2
+already installed under `extensions/`.
+
+Finding, reproduced by execution and fixed in this round:
+
+- JavaScript `retrieve` with a `min_score` above every score, a
+  retrieve against an empty store, and `embedMany([])` returned
+  `{}` instead of an empty array: an empty Lua table crosses the
+  native boundary as an empty object, and the JavaScript SDK did
+  not normalize it the way the Java SDK already does. Fixed in
+  #334 with a unit test, merged, and the consumer test below passes
+  against the merged main.
+
+Ran and passed:
+
+- Aither native CTest 8/8 and the full Lua suite through
+  test-all up to the known LuaRocks
+  environment failure (system LuaRocks targets Lua 5.1). The
+  remaining test-all steps ran separately and passed: worker pool,
+  native TLS, and service process integration except the same
+  LuaRocks case, benchmark host build, Java quickstart, JNI smoke,
+  and client smoke. The native TLS test needs the Lua 5.5.1
+  interpreter first on `PATH`; with the system Lua it segfaults
+  loading the 5.5 native module, on the previous candidate tree
+  as well.
+- Java modules installed as the candidate: runtime suite 129 tests,
+  service client, Spring Boot starter, Spring AI, and Maven plugin
+  (2 tests) build and install.
+- JavaScript SDK `npm run test:all` against the locally built
+  addon: typecheck green, 111 of 112 tests pass before the #334
+  fix and 112 of 113 after it, 1 skipped (the bundled platform
+  addon load, skipped because no platform package is installed for
+  the candidate).
+- Retrieval evaluation series 2: `--self-test` and
+  `--validate-corpus` green offline, and the real-model run with
+  `nomic-embed-text:latest` reproduced the recorded numbers in
+  every configuration (recall@1 0.9688, 31/32; MRR 0.9844; minimum
+  gate pass), with indexed counts 40, 64, and 119.
+- New consumer tests for the delta, kept in this repository:
+  `java-candidate/RagDeltaTest.java` and
+  `javascript/rag-delta-test.mjs`. Both index chunked documents
+  (6 chunks from 2 documents at `max_chars` 40, overlap 8), check
+  chunk IDs and `aither_source_id` metadata, metadata filter
+  equality, inclusive `min_score`/`minScore` at the boundary score
+  and empty above the top score, stale chunk removal on reindex,
+  `openai_compatible` embeddings against a local server that omits
+  the response model and per-item index (configured model fallback,
+  matching document ranked first, explicit failure on a configured
+  dimension the server does not honor), and embedding migration on
+  the disposable PostgreSQL: status groups 2 stale entries under
+  the old model, reindex from the old 8-dimension table into a new
+  16-dimension table migrates 2 and deletes 2 stale source copies,
+  migrated entries stay searchable with metadata and filter, and
+  an in-place rerun skips both as already matching. Java validates
+  empty and malformed filters and invalid chunking locally;
+  JavaScript rejects an unknown retrieve option. Cancellation:
+  JavaScript `AbortSignal` interrupts in-flight embed and indexing
+  against a delayed local server (2 requests, 2 disconnects);
+  Java closing the Runtime from another thread cancels the
+  in-flight embed in about 400 ms against a 5 s server delay.
+- Java battery against the candidate: FakeTest, StreamingTest,
+  EmbeddingTest, AgentLoopTest, and MemoryCompactionTest with the
+  fake provider. PostgresTest and PersistenceTypedTest green
+  against the disposable pgvector server. Main with Ollama
+  `llama3.2:1b` answered 18C for Springfield on retry; the first
+  run was a model-side tool-call failure, not a Runtime failure.
+  MultimodalTest with moondream described the scene. MetricsTest
+  typed config, record, snapshot, and render against metrics
+  0.2.2 with recordedEvents=2 and seriesCount=11.
+  TypedFixturesTest green.
+- JavaScript battery against the candidate: index, streaming,
+  embedding, agent loop, and memory and compaction with the fake
+  provider. postgres-test and persistence-typed-test green on the
+  same pgvector server, pg-auth-probe plain OK. multimodal-test
+  with moondream described the scene. ollama-tool-test answered
+  18C for Springfield. metrics-test typed against metrics 0.2.2.
+  typed-fixtures-test green.
+- Spring app against the candidate starter and service client,
+  embedded transport, Ollama `llama3.2:1b`, answering Hello.
+
+Pointers in this repository stayed on the published 0.8.0 packages
+in both SDKs and in the Spring app; the candidate pointers only
+existed in the `/tmp` copy, which was discarded with the disposable
+PostgreSQL container. Sanity checks against the published packages
+in this checkout: Java compile, FakeTest, and the typed MetricsTest
+green; JavaScript install from npm at 0.8.0, index, metrics-test,
+and persistence-typed-test green; Spring compile green. The
+candidate `0.9.0-main-bfb8b48` artifacts remain in the local Maven
+repository, and the candidate clone remains at
+`~/projects/Aither-candidate-rag-delta` on main `a9b1259` after the
+#334 merge, with the JavaScript RAG delta test revalidated there.
+
+Did not run: any tag, release, or publication, which stays an
+owner decision; the macOS and Windows native builds, covered by
+CI and the release pipeline; a live Qdrant server, the Qdrant
+store was exercised through its fake transport tests in the Lua
+suite; a clean-install smoke of the candidate packages, which
+only exists once packages are published; moving `MetricsTest`
+from `java-candidate/` into `java/src/main/java/`, still pending
+cleanup.

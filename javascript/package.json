@@ -6,6 +6,6 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@aither-runtime/sdk-js": "0.7.0"
+    "@aither-runtime/sdk-js": "0.8.0"
   }
 }

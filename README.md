@@ -38,9 +38,9 @@ validation, restore the pointers to the published packages and record the
 round, including the restoration, in [HISTORY.md](HISTORY.md). Separate
 runtime failures from model limitations in the record.
 
-Current published pointers: Java `io.github.watashi-00:aither-sdk:0.7.0`
-from Maven Central, JavaScript `@aither-runtime/sdk-js@0.7.0` from npm,
-and the Spring app on the published 0.7.0 starter and service client.
+Current published pointers: Java `io.github.watashi-00:aither-sdk:0.8.0`
+from Maven Central, JavaScript `@aither-runtime/sdk-js@0.8.0` from npm,
+and the Spring app on the published 0.8.0 starter and service client.
 
 ## Prerequisites
 
@@ -116,7 +116,10 @@ node postgres-test.mjs
 node multimodal-test.mjs
 ```
 
-`postgres-test.mjs` only runs with `AITHERTEST_POSTGRES=1` and the
+`persistence-typed-test.mjs` checks the typed persistence status and
+retry results against the same disposable PostgreSQL with the outbox
+write policy, under the same opt-in. `postgres-test.mjs` only runs
+with `AITHERTEST_POSTGRES=1` and the
 `AITHER_PG_*` variables set, so it never writes to a database by
 accident. `multimodal-test.mjs` needs a vision model in Ollama.
 `pg-auth-probe.mjs` checks PostgreSQL password authentication behavior
@@ -129,8 +132,9 @@ matrix can run every case.
 `javascript/metrics-test.mjs` is the main JavaScript metrics test and
 it is typed: it generates and checks `javascript/generated/metrics.d.ts`
 and calls config, record, snapshot, and render through the typed
-handle. It needs a candidate SDK with typed extension functions, so
-it runs under Candidate builds, not against the published 0.7.0.
+handle. The published 0.8.0 SDK already has typed extension
+functions, so it runs against the published package and under
+Candidate builds.
 
 ## Run the Spring app
 
@@ -172,6 +176,24 @@ typed extension function support, the metrics extension installed
 under `extensions/metrics`, and the `extensions-typed` fixtures from
 the candidate Aither clone for the fixture tests.
 
+The typed persistence tests are
+`java-candidate/PersistenceTypedTest.java` (candidate only, the typed
+retry result landed after 0.8.0) and
+`javascript/persistence-typed-test.mjs`; both need the disposable
+PostgreSQL opt-in and check status and retry through the outbox write
+policy.
+
+The RAG delta tests are `java-candidate/RagDeltaTest.java`
+(candidate only, typed chunking, filter, and `minScore` landed after
+0.8.0) and `javascript/rag-delta-test.mjs`; both check chunking and
+metadata filter, inclusive `min_score`, `openai_compatible`
+embeddings against a local server they start themselves,
+cancellation (JavaScript `AbortSignal`, Java by closing the
+Runtime), and, under the same PostgreSQL opt-in, embedding migration
+and reindex from an old table and dimension into a new one. Without
+the opt-in the migration section prints SKIP and the rest still
+runs.
+
 For Java, install the candidate SDK into the local Maven repository
 under the candidate version, then build the candidate project. The
 annotation processor shipped in the SDK reads the static extensions
@@ -187,6 +209,10 @@ mvn -q compile dependency:build-classpath -Dmdep.outputFile=cp.txt \
 java -cp "target/classes:$(cat cp.txt)" MetricsTest
 java -cp "target/classes:$(cat cp.txt)" \
   TypedFixturesTest <path-to-Aither-clone>/tests/fixtures/extensions-typed
+AITHERTEST_POSTGRES=1 java -cp "target/classes:$(cat cp.txt)" \
+  PersistenceTypedTest
+AITHERTEST_POSTGRES=1 java -cp "target/classes:$(cat cp.txt)" \
+  RagDeltaTest
 ```
 
 For JavaScript, point `javascript/package.json` at the candidate
@@ -195,6 +221,7 @@ platform package shadows the local prebuild, then:
 
 ```bash
 node metrics-test.mjs
+node rag-delta-test.mjs
 node typed-fixtures-test.mjs ../../Aither/tests/fixtures/extensions-typed
 ```
 
