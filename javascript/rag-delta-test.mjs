@@ -282,7 +282,7 @@ async function migration() {
     await runtime.start();
     const statusOptions = { source: oldStore, batch_size: 1,
       model: "rag-new", dimensions: 16 };
-    const options = { ...statusOptions, delete_stale: true };
+    const options = { ...statusOptions, delete_stale: false };
     const status = await runtime.embeddingIndexStatus(statusOptions);
     check(status.total === 2 && status.stale === 2
       && status.matching === 0,
@@ -292,18 +292,34 @@ async function migration() {
       && status.stale_models[0].model === "rag-old"
       && status.stale_models[0].count === 2,
       "stale entries group by old model");
+    // Deleting mig-b in the target before migration records a
+    // tombstone: the rerun must skip it instead of resurrecting it
+    // from the source store.
+    await runtime.deleteDocuments(["mig-b"]);
     const result = await runtime.reindexEmbeddings(options);
-    check(result.scanned === 2 && result.reindexed === 2
-      && result.deleted_stale === 2,
-      "reindex migrates and deletes stale source copies: "
+    check(result.scanned === 2 && result.reindexed === 1
+      && result.skipped_tombstoned === 1,
+      "reindex migrates mig-a and skips tombstoned mig-b: "
         + JSON.stringify(result));
+    const deleted = await runtime.retrieve("beta document",
+      { limit: 2, filter: { tenant: "b" } });
+    check(deleted.length === 0,
+      "tombstoned document stays deleted after migration");
     const matches = await runtime.retrieve("alpha document",
       { limit: 2, filter: { tenant: "a" } });
     check(matches.length === 1 && matches[0].document.id === "mig-a",
       "migrated entries are searchable with their metadata");
     const again = await runtime.reindexEmbeddings();
-    check(again.reindexed === 0 && again.skipped_matching === 2,
+    check(again.reindexed === 0 && again.skipped_matching === 1,
       "in-place rerun is a no-op: " + JSON.stringify(again));
+    // An explicit index clears the tombstone.
+    await runtime.indexDocuments([
+      { id: "mig-b", text: "beta document", metadata: { tenant: "b" } },
+    ]);
+    const restored = await runtime.retrieve("beta document",
+      { limit: 2, filter: { tenant: "b" } });
+    check(restored.length === 1 && restored[0].document.id === "mig-b",
+      "explicit index clears the tombstone");
     console.log("migration status=" + JSON.stringify(status)
       + " result=" + JSON.stringify(result));
   } finally {

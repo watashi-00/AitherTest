@@ -233,7 +233,7 @@ public class RagDeltaTest {
                     .source(oldStore)
                     .batchSize(1)
                     .expectedEmbedding("rag-new", 16)
-                    .deleteStale(true)
+                    .deleteStale(false)
                     .build();
             EmbeddingIndexStatus status =
                 runtime.embeddingIndexStatus(statusOptions);
@@ -244,12 +244,21 @@ public class RagDeltaTest {
                     && "rag-old".equals(status.staleModels().get(0).model())
                     && status.staleModels().get(0).count() == 2,
                 "stale entries group by old model");
+            // Deleting mig-b in the target before migration records
+            // a tombstone: the rerun must skip it instead of
+            // resurrecting it from the source store.
+            runtime.deleteDocuments(List.of("mig-b"));
             ReindexEmbeddingsResult result =
                 runtime.reindexEmbeddings(options);
-            check(result.scanned() == 2 && result.reindexed() == 2
-                    && result.deletedStale() == 2,
-                "reindex migrates and deletes stale source copies: "
+            check(result.scanned() == 2 && result.reindexed() == 1
+                    && result.skippedTombstoned() == 1,
+                "reindex migrates mig-a and skips tombstoned mig-b: "
                     + result);
+            List<VectorSearchResult> deleted = runtime.retrieve(
+                "beta document", RetrieveOptions.builder()
+                    .limit(2).filter("tenant", "b").build());
+            check(deleted.isEmpty(),
+                "tombstoned document stays deleted after migration");
             List<VectorSearchResult> matches = runtime.retrieve(
                 "alpha document", RetrieveOptions.builder()
                     .limit(2).filter("tenant", "a").build());
@@ -259,8 +268,18 @@ public class RagDeltaTest {
             ReindexEmbeddingsResult again =
                 runtime.reindexEmbeddings(
                     EmbeddingMigrationOptions.defaults());
-            check(again.reindexed() == 0 && again.skippedMatching() == 2,
+            check(again.reindexed() == 0 && again.skippedMatching() == 1,
                 "in-place rerun is a no-op: " + again);
+            // An explicit index clears the tombstone.
+            runtime.indexDocuments(List.of(
+                new Document("mig-b", "beta document",
+                    Map.of("tenant", "b"))));
+            List<VectorSearchResult> restored = runtime.retrieve(
+                "beta document", RetrieveOptions.builder()
+                    .limit(2).filter("tenant", "b").build());
+            check(restored.size() == 1
+                    && "mig-b".equals(restored.get(0).document().id()),
+                "explicit index clears the tombstone");
             System.out.println("migration status=" + status
                 + " result=" + result);
         }

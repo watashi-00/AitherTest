@@ -1058,3 +1058,60 @@ suite; a clean-install smoke of the candidate packages, which
 only exists once packages are published; moving `MetricsTest`
 from `java-candidate/` into `java/src/main/java/`, still pending
 cleanup.
+
+### 2026-12-25, 0.9.0 caveat delta candidate
+
+Validation of the caveat delta merged after the RAG round: migration
+tombstones (#336), retrieval corpus v2 (#337), sliced worker backoff
+and late-result discard on cancellation (#338), and the lockfile
+guard with declared pending mismatches (#339). Candidate builds were
+local from main `c9c406d`: Java installed in the local Maven
+repository as `0.9.0-main-c9c406d`, JavaScript pointing at the
+candidate clone with a locally built native addon. The candidate
+pointers only existed in a `/tmp` copy of this repository. Ubuntu,
+JDK 21, Node 26 via nvm, Ollama with `llama3.2:1b`, `moondream`,
+and `nomic-embed-text:latest`, disposable PostgreSQL 16 with
+pgvector on loopback, metrics 0.2.2 under `extensions/`.
+
+Ran and passed:
+
+- RAG delta in both SDKs, extended in this round: deleting `mig-b`
+  in the migration target before reindexing records a tombstone, the
+  migration scans 2, reindexes 1 and reports
+  `skipped_tombstoned=1` in JavaScript and
+  `skippedTombstoned=1` in Java, the deleted document stays absent,
+  and an explicit index clears the tombstone. Chunking, filter,
+  inclusive `min_score`, `openai_compatible` embeddings and
+  cancellation by AbortSignal and by closing the Runtime stayed
+  green.
+- Java battery against the candidate: FakeTest, StreamingTest,
+  EmbeddingTest, AgentLoopTest, MemoryCompactionTest, PostgresTest,
+  Main and MultimodalTest against real Ollama models, plus
+  MetricsTest, PersistenceTypedTest, TypedFixturesTest and
+  RagDeltaTest from java-candidate.
+- JavaScript battery against the candidate: index, streaming,
+  embedding, agent loop, memory compaction, postgres,
+  persistence-typed, metrics, typed-fixtures, rag-delta,
+  ollama-tool and multimodal, all green.
+- Spring app against the candidate starter and service client,
+  embedded transport, Ollama `llama3.2:1b`, answering Hi.
+- Lockfile guard on the candidate tree: check-lockfiles passes with
+  the 6 declared pending mismatches printed as warnings, strict
+  mode fails before npm publish as designed, and the regeneration
+  script dry run prints the post-publish plan without changes.
+- Corpus v2 numbers were not re-measured in this round; the
+  recorded run from #337 stands, with overlapping intervals and no
+  general chunking claim.
+
+Pointers in this repository stayed on the published 0.8.0 packages;
+sanity checks against them after validation: Java compile and
+FakeTest green, JavaScript install from npm at 0.8.0 with index and
+metrics-test green. The candidate `0.9.0-main-c9c406d` artifacts
+remain in the local Maven repository and the candidate clone
+remains at `~/projects/Aither-candidate-rag-delta` on main
+`c9c406d`.
+
+Did not run: any tag, release, or publication, which stays an owner
+decision; macOS and Windows native builds, covered by CI; a live
+Qdrant server; a clean-install smoke of the candidate packages,
+which only exists once packages are published.
