@@ -6,6 +6,8 @@ import io.aither.sdk.retrieval.Document;
 import io.aither.sdk.retrieval.EmbeddingIndexStatus;
 import io.aither.sdk.retrieval.EmbeddingMigrationOptions;
 import io.aither.sdk.retrieval.IndexDocumentsOptions;
+import io.aither.sdk.retrieval.PruneTombstonesOptions;
+import io.aither.sdk.retrieval.PruneTombstonesResult;
 import io.aither.sdk.retrieval.ReindexEmbeddingsResult;
 import io.aither.sdk.retrieval.RetrieveOptions;
 import io.aither.sdk.retrieval.VectorSearchResult;
@@ -280,6 +282,37 @@ public class RagDeltaTest {
             check(restored.size() == 1
                     && "mig-b".equals(restored.get(0).document().id()),
                 "explicit index clears the tombstone");
+            // Prune inside the retention window removes nothing and
+            // the rerun still skips the tombstone; a zero-retention
+            // operator prune removes it and the next rerun migrates
+            // the ID again.
+            runtime.deleteDocuments(List.of("mig-b"));
+            EmbeddingIndexStatus pruneStatus =
+                runtime.embeddingIndexStatus();
+            check(pruneStatus.tombstones() == 1,
+                "status counts the tombstone: " + pruneStatus);
+            PruneTombstonesResult prune = runtime.pruneTombstones(
+                PruneTombstonesOptions.builder()
+                    .retentionSeconds(100000000.0).build());
+            check(prune.pruned() == 0 && prune.backfilled() == 0,
+                "prune inside the window removes nothing: " + prune);
+            ReindexEmbeddingsResult stillSkipped =
+                runtime.reindexEmbeddings(options);
+            check(stillSkipped.skippedTombstoned() == 1,
+                "rerun inside the window skips the tombstone: "
+                    + stillSkipped);
+            prune = runtime.pruneTombstones(
+                PruneTombstonesOptions.builder()
+                    .retentionSeconds(0.0).build());
+            check(prune.pruned() == 1,
+                "zero-retention prune removes the tombstone: " + prune);
+            check(runtime.embeddingIndexStatus().tombstones() == 0,
+                "status tombstones back to zero");
+            ReindexEmbeddingsResult afterPrune =
+                runtime.reindexEmbeddings(options);
+            check(afterPrune.reindexed() == 1
+                    && afterPrune.skippedTombstoned() == 0,
+                "rerun after prune migrates the ID again: " + afterPrune);
             System.out.println("migration status=" + status
                 + " result=" + result);
         }

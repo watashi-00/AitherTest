@@ -190,7 +190,8 @@ metadata filter, inclusive `min_score`, `openai_compatible`
 embeddings against a local server they start themselves,
 cancellation (JavaScript `AbortSignal`, Java by closing the
 Runtime), and, under the same PostgreSQL opt-in, embedding migration
-and reindex from an old table and dimension into a new one. Without
+and reindex from an old table and dimension into a new one,
+including tombstone pruning inside and past the retention window. Without
 the opt-in the migration section prints SKIP and the rest still
 runs.
 

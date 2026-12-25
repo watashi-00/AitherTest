@@ -1115,3 +1115,53 @@ Did not run: any tag, release, or publication, which stays an owner
 decision; macOS and Windows native builds, covered by CI; a live
 Qdrant server; a clean-install smoke of the candidate packages,
 which only exists once packages are published.
+
+### 2026-12-25, 0.9.0 tombstone pruning candidate
+
+Validation of the delta merged after the caveat round: automated
+post-publish lockfiles (#340), second embedding model and Qdrant
+exact search in the retrieval corpus (#341), and tombstone pruning
+(#342). Candidate builds were local from main `ab2571d`: Java
+installed in the local Maven repository as `0.9.0-main-ab2571d`,
+JavaScript pointing at the candidate clone with a locally built
+native addon and no published platform package. The candidate
+pointers only existed in a `/tmp` copy of this repository. Ubuntu,
+JDK 21, Node 26 via nvm, disposable PostgreSQL 16 with pgvector and
+Qdrant 1.20.3 on loopback, metrics 0.2.2 under `extensions/`.
+
+Ran and passed:
+
+- RAG delta in both SDKs, extended in this round: after the
+  explicit index clears the tombstone, deleting `mig-b` again
+  reports `tombstones=1` in the embedding index status, a prune
+  inside the retention window removes 0 and the source rerun still
+  reports `skipped_tombstoned=1` / `skippedTombstoned=1`, a
+  zero-retention prune removes 1, status returns to
+  `tombstones=0`, and the next rerun migrates the ID again.
+  Chunking, filter, inclusive `min_score`, `openai_compatible`
+  embeddings and cancellation stayed green.
+- Qdrant consumer check against the live server with
+  `exact_search = true`: exact hits, two tombstones counted after
+  deletes, prune inside the window removes 0, zero-retention prune
+  removes 2, status back to zero.
+- Lockfile automation on the candidate tree: check-lockfiles
+  passes with the 6 declared pending mismatches, and the
+  regeneration dry run prints the post-publish plan (registry
+  missing for every 0.9.0 package, lockfile regeneration, pending
+  declarations cleared, strict guard) without changes. Corpus
+  numbers were not re-measured; the recorded #341 run stands.
+- Candidate sanity: Java FakeTest, JavaScript index and typed
+  metrics-test against metrics 0.2.2.
+
+Pointers in this repository stayed on the published 0.8.0 packages;
+sanity checks against them after validation: Java compile and
+FakeTest green, JavaScript index green. The candidate
+`0.9.0-main-ab2571d` artifacts remain in the local Maven repository
+and the candidate clone remains at
+`~/projects/Aither-candidate-rag-delta` on main `ab2571d`.
+
+Did not run: any tag, release, or publication, which stays an owner
+decision; macOS and Windows native builds, covered by CI; a
+clean-install smoke of the candidate packages, which only exists
+once packages are published; the full Ollama and Spring battery,
+unchanged by this delta and covered in the previous rounds.

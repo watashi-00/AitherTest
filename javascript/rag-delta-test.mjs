@@ -320,6 +320,35 @@ async function migration() {
       { limit: 2, filter: { tenant: "b" } });
     check(restored.length === 1 && restored[0].document.id === "mig-b",
       "explicit index clears the tombstone");
+    // Prune inside the retention window removes nothing and the
+    // rerun still skips the tombstone; a zero-retention operator
+    // prune removes it and the next rerun migrates the ID again.
+    await runtime.deleteDocuments(["mig-b"]);
+    let pruneStatus = await runtime.embeddingIndexStatus();
+    check(pruneStatus.tombstones === 1,
+      "status counts the tombstone: " + JSON.stringify(pruneStatus));
+    let prune = await runtime.pruneTombstones(
+      { retention_seconds: 100000000 });
+    check(prune.pruned === 0 && prune.backfilled === 0,
+      "prune inside the window removes nothing: "
+        + JSON.stringify(prune));
+    const stillSkipped = await runtime.reindexEmbeddings(options);
+    check(stillSkipped.skipped_tombstoned === 1,
+      "rerun inside the window skips the tombstone: "
+        + JSON.stringify(stillSkipped));
+    prune = await runtime.pruneTombstones({ retention_seconds: 0 });
+    check(prune.pruned === 1,
+      "zero-retention prune removes the tombstone: "
+        + JSON.stringify(prune));
+    pruneStatus = await runtime.embeddingIndexStatus();
+    check(pruneStatus.tombstones === 0,
+      "status tombstones back to zero: "
+        + JSON.stringify(pruneStatus));
+    const afterPrune = await runtime.reindexEmbeddings(options);
+    check(afterPrune.reindexed === 1
+      && afterPrune.skipped_tombstoned === 0,
+      "rerun after prune migrates the ID again: "
+        + JSON.stringify(afterPrune));
     console.log("migration status=" + JSON.stringify(status)
       + " result=" + JSON.stringify(result));
   } finally {
