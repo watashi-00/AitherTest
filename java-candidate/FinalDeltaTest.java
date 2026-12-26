@@ -70,7 +70,7 @@ public class FinalDeltaTest {
                 AgentRunOptions.builder()
                     .maxSteps(6)
                     .onEvent(event -> {
-                        events.add(event.type());
+                        events.add(String.valueOf(event.type()));
                         throw new IllegalStateException("observer boom");
                     })
                     .build());
@@ -80,8 +80,8 @@ public class FinalDeltaTest {
             check(String.valueOf(result.response().message().content())
                     .contains("18C"),
                 "agent result content mismatch");
-            check(!events.isEmpty() && "step_started".equals(events.get(0)),
-                "first observer event must be step_started, got " + events);
+            check(!events.isEmpty() && "STEP_STARTED".equals(events.get(0)),
+                "first observer event must be STEP_STARTED, got " + events);
         }
 
         // Provider connection failure names the host and the next

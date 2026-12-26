@@ -41,6 +41,7 @@
             <include>PersistenceTypedTest.java</include>
             <include>RagDeltaTest.java</include>
             <include>FinalDeltaTest.java</include>
+            <include>PerfAdoptionDeltaTest.java</include>
           </includes>
           <compilerArgs>
             <arg>-Aaither.extensions.dir=${fixtures.dir}</arg>

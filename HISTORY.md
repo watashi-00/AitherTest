@@ -1265,3 +1265,74 @@ sections, unchanged by this delta and covered in the previous
 rounds; the LuaRocks tree service-process test on this machine,
 where the apt LuaRocks 3.8 cannot configure a Lua 5.5 tree, covered
 by CI on the same tree.
+
+### 2026-12-26, 0.9.0 performance and adoption delta candidate
+
+Validation of the delta merged after the final delta round:
+performance slices (#373, native pool headroom, sliced cancellation
+waits, shared array metatable, empty options omitted, deterministic
+perf budgets) and the no-key fake-provider quickstart (#374), on
+merged main `c73c6a7`. Candidate builds were local: native and
+Node-API addon rebuilt in the candidate clone, Java installed in the
+local Maven repository as `0.9.0-main-c73c6a7`, JavaScript pointing
+at the candidate clone with no published platform package. The
+candidate pointers only existed in a `/tmp` copy of this repository.
+Ubuntu, JDK 21, Node 26 via nvm, Ollama with `llama3.2:1b`.
+
+Ran and passed:
+
+- Candidate tree gates for the delta:
+  `tests/runtime/lua/runtime/perf_budget_test.lua` green
+  (`wait_keys=37`, retained Lua heap 1451.0 B per seeded resident
+  against the 1500 B budget), which asserts the native pool holds
+  twice `max_in_flight` and every marked array shares one
+  metatable; the native worker-pool integration test green with the
+  prepared Lua 5.5.1 interpreter on PATH.
+- New consumer delta tests in both SDKs
+  (`javascript/perf-adoption-delta-test.mjs`,
+  `java-candidate/PerfAdoptionDeltaTest.java`): 30 sequential plus
+  20 parallel fake-provider turns under a small concurrency bound
+  with no transport `QUEUE_FULL`, and usage snapshot arrays staying
+  arrays and lists across the boundary.
+- No-key quickstart against the candidate in both languages: Java
+  quickstart tests (3) green with
+  `-Daither.version=0.9.0-main-c73c6a7` and `Hello` printing
+  `It is 18°C in Springfield.`; JavaScript `npm run check` green
+  (7 tests) against the local SDK and `npm run hello` printing the
+  same line. No API key and no Ollama involved in either.
+- JavaScript battery against the candidate: index, streaming,
+  embedding, agent loop, memory compaction, perf-adoption-delta,
+  final-delta and ollama-tool against real Ollama `llama3.2:1b`,
+  all green.
+- Java battery against the candidate: FakeTest, StreamingTest,
+  EmbeddingTest, AgentLoopTest, MemoryCompactionTest and Main
+  against real Ollama `llama3.2:1b`, plus PerfAdoptionDeltaTest and
+  FinalDeltaTest from java-candidate, all green. Two test sources
+  were stale against the frozen Java API from #368 and were fixed:
+  `FinalDeltaTest` now compares the `AgentEvent.Type` enum, and
+  `StreamingTest` needed the `ChatStreamEvent.Type.DELTA` enum
+  comparison in the candidate copy only, because `java/` still
+  compiles against the published 0.8.0 where `type()` is a string;
+  it moves with the 0.9.0 publish.
+- The workflow residue from #374 closed in Aither PR #375: CI runs
+  the JavaScript quickstart `npm run check` against the local SDK
+  on one Node 22 Linux leg, mirroring the Java quickstart step.
+  Full CI green (44 pass, 6 skipping, docker-service pass), the new
+  step itself success in the js test job, merged as `413987d`. The
+  0.9.0 release notes gained the performance and adoption
+  highlights and state that this delta adds no breaking change.
+
+Pointers in this repository stayed on the published 0.8.0 packages;
+sanity checks against them after validation: Java compile and
+FakeTest green, JavaScript index green on the installed 0.8.0
+package. The candidate `0.9.0-main-c73c6a7` artifacts remain in the
+local Maven repository and the candidate clone remains at
+`~/projects/Aither-candidate-rag-delta`.
+
+Did not run: any tag, release, or publication, which stays an owner
+decision; macOS and Windows native builds, covered by CI; a
+clean-install smoke of the candidate packages, which only exists
+once packages are published; the PostgreSQL, Qdrant, multimodal,
+metrics and Spring sections, unchanged by this delta and covered in
+the previous rounds; a clean-machine timing benchmark, since the
+delta gates counted quantities instead of timing samples.

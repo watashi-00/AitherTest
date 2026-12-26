@@ -228,6 +228,15 @@ node final-delta-test.mjs
 node typed-fixtures-test.mjs ../../Aither/tests/fixtures/extensions-typed
 ```
 
+The performance and adoption delta tests are
+`java-candidate/PerfAdoptionDeltaTest.java` and
+`javascript/perf-adoption-delta-test.mjs`; both run sustained
+sequential and parallel fake-provider turns under a small
+concurrency bound and check that usage snapshot arrays stay arrays
+across the boundary. The pool headroom and shared array metatable
+themselves are gated deterministically in the Aither tree by
+`tests/runtime/lua/runtime/perf_budget_test.lua`.
+
 `metrics-test.mjs` rewrites `javascript/generated/metrics.d.ts`;
 check the diff before keeping the result. The fixtures path above
 assumes an Aither clone next to this repository; pass the real path
