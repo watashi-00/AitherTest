@@ -1199,3 +1199,69 @@ decision; macOS and Windows native builds, covered by CI; a
 clean-install smoke of the candidate packages, which only exists
 once packages are published; the full Ollama and Spring battery,
 unchanged by this delta and covered in the previous rounds.
+
+### 2026-12-26, 0.9.0 final delta candidate
+
+Validation of the delta merged after the tombstone prune hardening
+round: SDK explicit options and connection errors (#355), chat and
+provider contracts (#359), runtime guards (#360), extension
+processor, declaration, and loader contract (#361), and the lockfile
+script executable bit (#362). Candidate builds were local from main
+`38e8a72`: Java installed in the local Maven repository as
+`0.9.0-main-38e8a72`, JavaScript pointing at the candidate clone
+with a locally built native addon and no published platform package.
+The candidate pointers only existed in a `/tmp` copy of this
+repository. Ubuntu, JDK 21, Node 26 via nvm, Ollama with
+`llama3.2:1b` and `moondream:latest`, metrics 0.2.2 under
+`extensions/`.
+
+Ran and passed:
+
+- New final delta consumer tests in both SDKs
+  (`javascript/final-delta-test.mjs`,
+  `java-candidate/FinalDeltaTest.java`): unknown host and Aitheron
+  configuration keys reject naming the key, native adapter options
+  combined with a supplied adapter reject, agent policy keys inside
+  `chatOptions` reject, retrieve without `limit` rejects, audio/ogg
+  content parts reject, a throwing `onEvent` observer is isolated
+  with `step_started` delivered first, exact-fit Aitheron creation
+  at the resident cap succeeds, and a provider connection failure
+  names the configured host and the next step in both SDKs.
+- Extension contract on the candidate: typed MetricsTest and
+  metrics-test, typed fixtures in both SDKs, JavaScript declaration
+  validation rejecting an array without `items`, a Java compile
+  with `@AitherExtensions` on an invalid declaration failing in the
+  annotation processor with the loader reason, and a failing
+  extension load reporting FAILED, rolling back its registration,
+  and loading on retry after the cause is fixed.
+- JavaScript battery against the candidate: index, streaming,
+  embedding, agent loop, memory compaction, metrics, typed
+  fixtures, rag-delta, final-delta, ollama-tool and multimodal
+  against real Ollama models, all green. The rag-delta migration
+  section printed SKIP without the PostgreSQL opt-in.
+- Java battery against the candidate: FakeTest, StreamingTest,
+  EmbeddingTest, AgentLoopTest, MemoryCompactionTest, Main and
+  MultimodalTest against real Ollama models, plus MetricsTest,
+  TypedFixturesTest, RagDeltaTest and FinalDeltaTest from
+  java-candidate, all green.
+- Candidate tree checks: `scripts/check-lockfiles.py` executed
+  directly through its shebang, passing with the 4 declared pending
+  platform mismatches; the Lua test suites, native worker-pool and
+  native TLS integration tests, benchmark host build, and the Java
+  reactor install with its tests (140 runtime tests) green.
+
+Pointers in this repository stayed on the published 0.8.0 packages;
+sanity checks against them after validation: Java compile and
+FakeTest green, JavaScript install from npm at 0.8.0 with index
+green. The candidate `0.9.0-main-38e8a72` artifacts remain in the
+local Maven repository and the candidate clone remains at
+`~/projects/Aither-candidate-rag-delta` on main `38e8a72`, clean.
+
+Did not run: any tag, release, or publication, which stays an owner
+decision; macOS and Windows native builds, covered by CI; a
+clean-install smoke of the candidate packages, which only exists
+once packages are published; the PostgreSQL and Qdrant live
+sections, unchanged by this delta and covered in the previous
+rounds; the LuaRocks tree service-process test on this machine,
+where the apt LuaRocks 3.8 cannot configure a Lua 5.5 tree, covered
+by CI on the same tree.

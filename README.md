@@ -214,6 +214,7 @@ AITHERTEST_POSTGRES=1 java -cp "target/classes:$(cat cp.txt)" \
   PersistenceTypedTest
 AITHERTEST_POSTGRES=1 java -cp "target/classes:$(cat cp.txt)" \
   RagDeltaTest
+java -cp "target/classes:$(cat cp.txt)" FinalDeltaTest
 ```
 
 For JavaScript, point `javascript/package.json` at the candidate
@@ -223,6 +224,7 @@ platform package shadows the local prebuild, then:
 ```bash
 node metrics-test.mjs
 node rag-delta-test.mjs
+node final-delta-test.mjs
 node typed-fixtures-test.mjs ../../Aither/tests/fixtures/extensions-typed
 ```
 
